@@ -45,7 +45,7 @@ class EmojiDef(BaseModel):
 EMOJI_CATALOG: list[EmojiDef] = [
     # Self-explanatory glyphs carry an empty title on purpose: no tooltip at all.
     # ☕ — breaks (and food)
-    EmojiDef(emoji="☕", title="Request a break\n(❤️ anonymous)", section="primary"),
+    EmojiDef(emoji="☕", title="Request a break\n(anonymous)", section="primary"),
     EmojiDef(emoji="🍕", title="Pizza time!", section="stacked", stack_of="☕"),
     EmojiDef(emoji="🍔", title="Burger time!", section="stacked", stack_of="☕"),
     EmojiDef(emoji="🌮", title="Taco break!", section="stacked", stack_of="☕"),
@@ -55,12 +55,14 @@ EMOJI_CATALOG: list[EmojiDef] = [
     EmojiDef(emoji="🔥", title="", section="stacked", stack_of="❤️"),
     EmojiDef(emoji="👏", title="", section="stacked", stack_of="❤️"),
     EmojiDef(emoji="😂", title="", section="stacked", stack_of="❤️"),
-    # 👍 — opinion: agree / disagree / let's debate, then a quick A/B/C vote.
-    # Appended in reverse so the stack reads A, B, C top-down.
+    # 👍 — opinion: agree / disagree / let's debate, then a quick A/B/C/D vote
+    # (daemon/emoji/abcd_poll.py: each letter shows the share of voters who picked it).
+    # Appended in reverse so the stack reads A, B, C, D top-down.
     EmojiDef(emoji="👍", title="", section="primary"),
     EmojiDef(emoji="✅", title="", section="stacked", stack_of="👍"),
     EmojiDef(emoji="❌", title="", section="stacked", stack_of="👍"),
     EmojiDef(emoji="⚔️", title="", section="stacked", stack_of="👍"),
+    EmojiDef(emoji="🇩", title="", section="stacked", stack_of="👍"),
     EmojiDef(emoji="🇨", title="", section="stacked", stack_of="👍"),
     EmojiDef(emoji="🇧", title="", section="stacked", stack_of="👍"),
     EmojiDef(emoji="🇦", title="", section="stacked", stack_of="👍"),

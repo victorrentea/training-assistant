@@ -268,16 +268,22 @@ aside .nav-item{padding-top:.25rem;padding-bottom:.25rem}
   transition: opacity .16s ease, transform .16s ease, visibility 0s;
 }
 .emoji-stack-list {
+  position: relative;
   display: flex; flex-direction: column-reverse; align-items: center;
   gap: .25rem; padding: .3rem; border-radius: 9999px;
 }
 .emoji-stack .emoji-stack-btn { -webkit-user-select: none; user-select: none; transition: transform .1s ease, filter .1s ease; }
 /* Touch: the emoji under the sliding finger grows, like an accent picker. */
-.emoji-stack .emoji-stack-btn.is-target { transform: scale(1.35); }
 /* Hover (and the finger's target): an outline that follows the emoji's own shape, not a box behind it (Victor, 2026-12-02). */
 :root { --emoji-outline: #2a3439; } :where(html.dark) { --emoji-outline: #fff; }
-@media (hover: hover) { .emoji-btn:hover { filter: drop-shadow(1.5px 0 0 var(--emoji-outline)) drop-shadow(-1.5px 0 0 var(--emoji-outline)) drop-shadow(0 1.5px 0 var(--emoji-outline)) drop-shadow(0 -1.5px 0 var(--emoji-outline)); } }
-.emoji-stack .emoji-stack-btn.is-target { filter: drop-shadow(1.5px 0 0 var(--emoji-outline)) drop-shadow(-1.5px 0 0 var(--emoji-outline)) drop-shadow(0 1.5px 0 var(--emoji-outline)) drop-shadow(0 -1.5px 0 var(--emoji-outline)); }
+/* A crisp 2px edge all round plus a soft halo, so it reads at a glance; the emoji itself stays put (no scaling). */
+:root { --emoji-glow: drop-shadow(2px 0 0 var(--emoji-outline)) drop-shadow(-2px 0 0 var(--emoji-outline)) drop-shadow(0 2px 0 var(--emoji-outline)) drop-shadow(0 -2px 0 var(--emoji-outline)) drop-shadow(0 0 6px var(--emoji-outline)); }
+@media (hover: hover) { .emoji-btn:hover { filter: var(--emoji-glow); } }
+.emoji-stack .emoji-stack-btn.is-target { filter: var(--emoji-glow); }
+/* The A/B/C/D vote's share, to the right of its letter. */
+.abcd-pct { position: absolute; left: calc(100% + .4rem); transform: translateY(-50%); white-space: nowrap; pointer-events: none;
+  padding: .15rem .5rem; border-radius: 9999px; font-size: .8rem; font-weight: 700; font-variant-numeric: tabular-nums;
+  background: var(--color-surface-container-high, #dde3e5); color: var(--color-on-surface, #161d1f); box-shadow: 0 2px 8px rgba(0,0,0,.25); }
 /* In the sidebar: as wide as the menu, every button an equal share of it. */
 #side-emoji-slot:empty { display: none; }
 #side-emoji-slot { padding: .15rem 0 .35rem; }
@@ -3472,6 +3478,33 @@ function sendEmoji(emoji, btn) {
     if (r.status === 429) _showEmojiThrottleToast();
   }).catch(function(e) { console.error('emoji send failed', e); });
 }
+// The A/B/C/D vote in the 👍 stack: next to each letter, the share of voters who picked it —
+// "50% of 20👥" (Victor, 2026-12-02). It clears itself when the daemon's 5-minute idle reset is due.
+var _abcdPoll = null, _abcdPollTimer = null;
+function _applyAbcdPoll(poll) {
+  clearTimeout(_abcdPollTimer);
+  _abcdPoll = poll && poll.voters ? poll : null;
+  if (_abcdPoll) _abcdPollTimer = setTimeout(function () { _abcdPoll = null; _renderAbcdPoll(); }, Math.max(1, _abcdPoll.resets_in_s) * 1000);
+  _renderAbcdPoll();
+}
+function _renderAbcdPoll() {
+  ['🇦', '🇧', '🇨', '🇩'].forEach(function (letter) {
+    var btn = document.querySelector('.emoji-stack-btn[data-emoji="' + letter + '"]');
+    if (!btn) return;
+    var list = btn.parentNode, label = list.querySelector('.abcd-pct[data-emoji="' + letter + '"]');
+    var n = _abcdPoll ? (_abcdPoll.counts[letter] || 0) : null;
+    if (n === null) { if (label) label.remove(); return; }
+    if (!label) {
+      // Beside the button, not inside it: the hover glow (a filter) would outline the label too.
+      label = document.createElement('span');
+      label.className = 'abcd-pct';
+      label.dataset.emoji = letter;
+      list.appendChild(label);
+    }
+    label.textContent = Math.round(100 * n / _abcdPoll.voters) + '% of ' + _abcdPoll.voters + '👥';
+    label.style.top = (btn.offsetTop + btn.offsetHeight / 2) + 'px';
+  });
+}
 var _emojiThrottleToastAt = 0;
 function _showEmojiThrottleToast() {
   // Debounce: at most one "slow down" hint every 3s, however fast they tap.
@@ -3507,7 +3540,8 @@ function _renderBellButton() {
   btn.id = 'attention-bell-btn';
   btn.className = EMOJI_BTN_CLASS;
   btn.setAttribute('onclick', 'ringBell(this)');
-  if (typeof applyEmojiTip === 'function') applyEmojiTip(btn, 'Ring the bell — get the trainer’s attention');
+  // No tooltip (Victor, 2026-12-02); the screen reader still gets a name.
+  btn.setAttribute('aria-label', 'Ring the bell');
   btn.textContent = '🔔';
   // Front of the bar so it reads as a distinct "call the trainer" control.
   bar.insertBefore(btn, bar.firstChild);
@@ -4268,7 +4302,7 @@ function downloadTopic(url, name) {
   a.remove();
 }
 // Shared reaction-button styling — one look for the bar, the stacks and the bell.
-var EMOJI_BTN_CLASS = 'emoji-btn w-[3.25rem] h-[3.25rem] flex items-center justify-center rounded-full text-[1.625rem] transition-transform hover:scale-110';
+var EMOJI_BTN_CLASS = 'emoji-btn w-[3.25rem] h-[3.25rem] flex items-center justify-center rounded-full text-[1.625rem]';
 // Reaction buttons use the shared tooltip component (static/tooltip.js);
 // this only sets the attribute it reads, plus an aria-label for a11y.
 function applyEmojiTip(btn, text) {
@@ -4391,6 +4425,7 @@ function renderEmojiBar(catalog) {
     btn.appendChild(wrap);
     bar.appendChild(btn);
   });
+  _renderAbcdPoll();  // a rebuilt stack gets its A/B/C/D shares back
 }
 // ── Emoji stacks: hover (mouse) / press-and-hold-and-slide (touch) ─────────────
 var EMOJI_HOLD_MS = 300;          // touch: holding this long opens the stack
@@ -6219,6 +6254,7 @@ function shouldFlagPromptsUnread(newCount, previousCount) {
 
 function _applyState(msg) {
   if (msg.emoji_catalog) renderEmojiBar(msg.emoji_catalog);
+  if (msg.abcd_poll !== undefined) _applyAbcdPoll(msg.abcd_poll);
   // Attention master switch — render/remove the bell + permission affordance.
   if (msg.attention_enabled !== undefined) _applyAttentionEnabled(msg.attention_enabled);
   // FX is per-participant, so it is never in this broadcast snapshot — ask.
@@ -7485,6 +7521,7 @@ function _handleWsMessage(msg) {
     case 'redirect': _redirecting = true; window.location.href = msg.url || '/'; break;
     case 'state': _applyState(msg); break;
     case 'attention_enabled': _applyAttentionEnabled(msg.enabled); break;
+    case 'abcd_poll_updated': _applyAbcdPoll(msg); break;
     // Contentless by design — ask about ourselves rather than being told about others.
     case 'fx_changed': _refreshFx(); break;
     // Someone else pulled the shared lever: grey out, without a round trip.

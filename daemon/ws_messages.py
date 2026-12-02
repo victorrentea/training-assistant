@@ -368,6 +368,15 @@ class EmojiCountersUpdatedMsg(BaseModel):
     counters: dict[str, int]
 
 
+class AbcdPollUpdatedMsg(BaseModel):
+    """The reactions bar's A/B/C/D vote: votes per letter, anonymous. Sent after every vote
+    (throttled); the vote forgets itself `resets_in_s` after the last one."""
+    type: Literal["abcd_poll_updated"] = "abcd_poll_updated"
+    counts: dict[str, int]   # letter emoji (🇦 🇧 🇨 🇩) → how many voted it, every letter present
+    voters: int              # how many voted, one vote each
+    resets_in_s: int         # seconds until the counts go back to zero, unless someone votes again
+
+
 # ── Attention (bell + host notifications) ─────────────────────────────────────
 
 class AttentionEnabledMsg(BaseModel):
@@ -816,6 +825,7 @@ PARTICIPANT_MESSAGES: dict[str, type[BaseModel]] = {
     "prompts_count_updated": PromptsCountUpdatedMsg,
     # Emoji
     "emoji_counters_updated": EmojiCountersUpdatedMsg,
+    "abcd_poll_updated": AbcdPollUpdatedMsg,
     # Attention (bell + host notifications)
     "attention_enabled": AttentionEnabledMsg,
     "host_notification": HostNotificationMsg,
@@ -924,6 +934,7 @@ PARTICIPANT_MESSAGE_FEATURES: dict[str, str] = {
     "prompts_count_updated": "prompts",
     # Emoji
     "emoji_counters_updated": "emoji",
+    "abcd_poll_updated": "emoji",
     # Attention (bell + host notifications)
     "attention_enabled": "attention",
     "host_notification": "attention",

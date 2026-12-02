@@ -2302,6 +2302,34 @@ paths:
       x-feature: session_management
 components:
   schemas:
+    AbcdPollUpdatedMsg:
+      properties:
+        type:
+          type: string
+          const: abcd_poll_updated
+          title: Type
+          default: abcd_poll_updated
+        counts:
+          additionalProperties:
+            type: integer
+          type: object
+          title: Counts
+        voters:
+          type: integer
+          title: Voters
+        resets_in_s:
+          type: integer
+          title: Resets In S
+      type: object
+      required:
+      - counts
+      - voters
+      - resets_in_s
+      title: AbcdPollUpdatedMsg
+      description: 'The reactions bar''s A/B/C/D vote: votes per letter, anonymous.
+        Sent after every vote
+
+        (throttled); the vote forgets itself `resets_in_s` after the last one.'
     ActivityReportRequest:
       properties:
         current_view:
@@ -4340,6 +4368,10 @@ components:
             $ref: '#/components/schemas/EmojiDef'
           type: array
           title: Emoji Catalog
+        abcd_poll:
+          anyOf:
+          - $ref: '#/components/schemas/AbcdPollUpdatedMsg'
+          - type: 'null'
         attention_enabled:
           type: boolean
           title: Attention Enabled

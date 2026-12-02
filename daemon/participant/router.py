@@ -44,6 +44,7 @@ from daemon.wiki import stars as wiki_stars
 from daemon.wiki.publisher import published_notes, wiki_updated_at
 from daemon.wiki.takeaways import current_takeaways
 from daemon.ws_messages import (
+    AbcdPollUpdatedMsg,
     AiShareQuestion,
     AiShareResult,
     ParticipantNamesUpdatedMsg,
@@ -364,8 +365,17 @@ class ParticipantStateResponse(BaseModel):
     feedback_url: str | None = None
     has_agenda: bool = False
     emoji_catalog: list[EmojiDef]
+    # The reactions bar's A/B/C/D vote, while one is running (None once it has reset)
+    abcd_poll: AbcdPollUpdatedMsg | None = None
     # Attention master switch — drives the bell button + notification affordance.
     attention_enabled: bool = False
+
+
+def _abcd_poll_state() -> dict | None:
+    """The A/B/C/D vote for a participant's first load: None when nobody voted in the last 5 minutes."""
+    from daemon.emoji.router import abcd_poll_msg
+    msg = abcd_poll_msg()
+    return msg.model_dump() if msg.voters else None
 
 
 def _seen_slides_state() -> dict | None:
@@ -1025,6 +1035,7 @@ async def get_participant_state(request: Request):
         "debate": debate,
         # Emoji counters (talk mode)
         "emoji_counters": dict(ps.emoji_counters),
+        "abcd_poll": _abcd_poll_state(),
         # Slides (from misc state — synced from Railway)
         "slides_current": misc_state.current_slide,
         # After "Clear slides" a joining phone must not fall back to page 1.

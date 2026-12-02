@@ -8,10 +8,11 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from daemon import log as daemon_log
+from daemon.emoji.abcd_poll import abcd_poll
 from daemon.emoji.catalog import ALLOWED_EMOJI
 from daemon.emoji.rate_limit import SlidingWindowRateLimiter, TokenBucket
 from daemon.participant.state import participant_state
-from daemon.ws_messages import EmojiCountersUpdatedMsg, EmojiReactionMsg
+from daemon.ws_messages import AbcdPollUpdatedMsg, EmojiCountersUpdatedMsg, EmojiReactionMsg
 from daemon.ws_publish import broadcast, notify_host
 from railway.shared.throttle import AsyncThrottle
 
@@ -86,6 +87,18 @@ async def _broadcast_emoji_counters_now() -> None:
 _emoji_throttle = AsyncThrottle(0.5, _broadcast_emoji_counters_now)
 
 
+def abcd_poll_msg() -> AbcdPollUpdatedMsg:
+    counts = abcd_poll.counts()
+    return AbcdPollUpdatedMsg(counts=counts, voters=sum(counts.values()), resets_in_s=abcd_poll.resets_in_s())
+
+
+async def _broadcast_abcd_poll_now() -> None:
+    broadcast(abcd_poll_msg())
+
+
+_abcd_throttle = AsyncThrottle(0.5, _broadcast_abcd_poll_now)
+
+
 @participant_router.post("/reaction", status_code=204)
 async def emoji_reaction(request: Request, body: EmojiReactionRequest):
     """Participant sends an emoji reaction."""
@@ -113,6 +126,10 @@ async def emoji_reaction(request: Request, body: EmojiReactionRequest):
     host_exempt = pid == "__host__" and not request.headers.get(RAILWAY_PROXY_MARKER)
     if not host_exempt and not emoji_rate_limiter.allow(pid):
         return JSONResponse({"error": "Too many reactions"}, status_code=429)
+
+    # A letter is a vote too: counted even when the room's overlay budget below is spent.
+    if abcd_poll.vote(pid, emoji):
+        _abcd_throttle.schedule()
 
     # Over the global cap: same silent 204, and nothing else happens — no overlay,
     # no host notify, no talk counter, no per-reaction log line. Checked after the
