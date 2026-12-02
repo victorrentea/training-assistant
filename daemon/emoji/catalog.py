@@ -49,13 +49,12 @@ EMOJI_CATALOG: list[EmojiDef] = [
     EmojiDef(emoji="🍕", title="Pizza time!", section="stacked", stack_of="☕"),
     EmojiDef(emoji="🍔", title="Burger time!", section="stacked", stack_of="☕"),
     EmojiDef(emoji="🌮", title="Taco break!", section="stacked", stack_of="☕"),
-    EmojiDef(emoji="🍣", title="Sushi, anyone?", section="stacked", stack_of="☕"),
     EmojiDef(emoji="🍩", title="Donut break!", section="stacked", stack_of="☕"),
     # ❤️ — positive emotions
     EmojiDef(emoji="❤️", title="", section="primary"),
     EmojiDef(emoji="🔥", title="", section="stacked", stack_of="❤️"),
-    EmojiDef(emoji="👏", title="Applause!", section="stacked", stack_of="❤️"),
-    EmojiDef(emoji="😂", title="I'm dead 💀", section="stacked", stack_of="❤️"),
+    EmojiDef(emoji="👏", title="", section="stacked", stack_of="❤️"),
+    EmojiDef(emoji="😂", title="", section="stacked", stack_of="❤️"),
     # 👍 — opinion: agree / disagree / let's debate, then a quick A/B/C vote.
     # Appended in reverse so the stack reads A, B, C top-down.
     EmojiDef(emoji="👍", title="", section="primary"),
@@ -66,10 +65,10 @@ EMOJI_CATALOG: list[EmojiDef] = [
     EmojiDef(emoji="🇧", title="Option B", section="stacked", stack_of="👍"),
     EmojiDef(emoji="🇦", title="Option A", section="stacked", stack_of="👍"),
     # 🤔 — thinking: idea / mind-blown / sad-lost
-    EmojiDef(emoji="🤔", title="That's interesting...", section="primary"),
-    EmojiDef(emoji="💡", title="Wait, I have an idea!", section="stacked", stack_of="🤔"),
-    EmojiDef(emoji="🤯", title="Mind-blowing!", section="stacked", stack_of="🤔"),
-    EmojiDef(emoji="😢", title="That's sad / I'm lost", section="stacked", stack_of="🤔"),
+    EmojiDef(emoji="🤔", title="", section="primary"),
+    EmojiDef(emoji="💡", title="", section="stacked", stack_of="🤔"),
+    EmojiDef(emoji="🤯", title="", section="stacked", stack_of="🤔"),
+    EmojiDef(emoji="😢", title="", section="stacked", stack_of="🤔"),
     # Stays on its own: the "I can't see your screen" signal.
     EmojiDef(emoji="🖥️", title="I can't see your screen.", section="signal", badge="❌"),
 ]
