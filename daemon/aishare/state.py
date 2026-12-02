@@ -100,7 +100,8 @@ QUESTIONS: list[dict] = [
              "give 🤖 a feedback loop (push, watch CI) and let it iterate to fix CVEs, Sonar, flaky tests, "
              "and speed up the build and tests"],
          "Blocked: by other teams": ["open them PRs", "stub them…"],
-         "Documentation: missing or obsolete": ["🤖 generates docs by example or from the previous one"],
+         "Documentation: missing or obsolete": ["🤖 generates docs by example or from the previous one",
+                                                "🤖 generates Word docs with track changes"],
          "Tokens: not enough": ["build a business case", "search \"Token ROI\" in the slides"],
      }},
     # Rarely a yes in practice: asked last, so it does not slow the warm-up.
