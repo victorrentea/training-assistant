@@ -81,22 +81,24 @@ QUESTIONS: list[dict] = [
                  "Documentation: missing or obsolete", "Tokens: not enough"],
      # Shown, in small type, inside an item's box once the participant 🔥s it (Victor, 2026-12-01).
      # Keyed by the item's text: an item without a tip (or one a participant added) shows none.
-     "tips": {
-         "Code Review: waiting / performing": "deterministic guardrails, adversarial review, and much more we'll discuss",
-         "Meetings: too many / too long": "before: email recipient-personalized AI-generated teaser bullets; "
-                                          "during: keep it short (<45 min), vibe-code a prototype or an animated diagram together; "
-                                          "after: push the AI-generated call summary into the knowledge base / git",
-         "Bureaucracy": "AI-drafted emails to fight the corporate friction",
-         "Tech debt: legacy code, lack of tests": "AI-generated tests, AI QA comparative testing, "
-                                                  "show a legacy migration for AI to replicate…",
-         "Requirements: unclear / ever-changing": "/grill-me, review *.md in a draft PR, vibe-prototype together",
-         "Context switching": "keep focus on critical sessions, carefully dose your brain stamina, "
-                              "separate \"fast\" from \"slow\" thinking timeframes",
-         "CI: slow pipeline / flaky tests": "give 🤖 a feedback loop (push, watch CI) and let it iterate to fix CVEs, Sonar, "
-                                            "flaky tests, and speed up the build and tests",
-         "Blocked: by other teams": "open them PRs, stub them…",
-         "Documentation: missing or obsolete": "🤖 generates docs by example or from the previous one",
-         "Tokens: not enough": "we'll debate, build a business case on ROI",
+     "tips": {  # one 💡 line per idea (Victor, 2026-12-02)
+         "Code Review: waiting / performing": ["deterministic guardrails", "adversarial review, and much more we'll discuss"],
+         "Meetings: too many / too long": [
+             "before: email recipient-personalized AI-generated teaser bullets",
+             "during: keep it short (<45 min), vibe-code a prototype or an animated diagram together",
+             "after: push the AI-generated call summary into the knowledge base / git"],
+         "Bureaucracy": ["AI-drafted emails to fight the corporate friction"],
+         "Tech debt: legacy code, lack of tests": [
+             "AI-generated tests", "AI QA comparative testing", "show a legacy migration for AI to replicate…"],
+         "Requirements: unclear / ever-changing": ["/grill-me", "review *.md in a draft PR", "vibe-prototype together"],
+         "Context switching": ["keep focus on critical sessions", "carefully dose your brain stamina",
+                               "separate \"fast\" from \"slow\" thinking timeframes"],
+         "CI: slow pipeline / flaky tests": [
+             "give 🤖 a feedback loop (push, watch CI) and let it iterate to fix CVEs, Sonar, flaky tests, "
+             "and speed up the build and tests"],
+         "Blocked: by other teams": ["open them PRs", "stub them…"],
+         "Documentation: missing or obsolete": ["🤖 generates docs by example or from the previous one"],
+         "Tokens: not enough": ["we'll debate, build a business case on ROI"],
      }},
     # Rarely a yes in practice: asked last, so it does not slow the warm-up.
     {"id": "knowledge_base", "kind": "choice",

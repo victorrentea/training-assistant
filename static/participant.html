@@ -935,6 +935,8 @@ aside .nav-item{padding-top:.25rem;padding-bottom:.25rem}
 .aishare-rank-tip { margin-top: .2rem; font-size: .78rem; line-height: 1.35; color: var(--color-on-surface-variant, #566166); }
 :where(html.dark) .aishare-rank-tip { color: #c3ccd1; }
 .aishare-rank-tip:empty { display: none; }
+.aishare-rank-idea { display: block; padding-left: 1.3em; text-indent: -1.3em; }
+.aishare-rank-idea + .aishare-rank-idea { margin-top: .15rem; }
 .aishare-rank-row.unvoted .aishare-rank-text { color: var(--color-on-surface-variant, #566166); }
 .aishare-rank-text b { font-weight: 800; }
 /* What a participant added, set apart from the presets. */
@@ -7051,8 +7053,18 @@ function _aiShareUpdateRanking(card, q, res) {
     row.querySelector('.aishare-rank-score').textContent = shown && it.score ? it.score : '';
     var picked = mine[id] === 1;
     // Ticked: ideas to try against that pain, inside its box (Victor, 2026-12-01). Never on items participants added.
-    var tip = !it.custom && picked && (q.tips || {})[it.text];
-    row.querySelector('.aishare-rank-tip').textContent = tip ? '💡 ' + tip : '';
+    var ideas = (!it.custom && picked && (q.tips || {})[it.text]) || [];
+    var tipEl = row.querySelector('.aishare-rank-tip');
+    if (tipEl.dataset.ideas !== ideas.join('\n')) {
+      tipEl.dataset.ideas = ideas.join('\n');
+      tipEl.textContent = '';
+      ideas.forEach(function (idea) {  // one 💡 line per idea
+        var line = document.createElement('span');
+        line.className = 'aishare-rank-idea';
+        line.textContent = '💡 ' + idea;
+        tipEl.appendChild(line);
+      });
+    }
     row.classList.toggle('mine', picked);
     row.setAttribute('aria-pressed', picked);
     var heat = shown ? it.score / maxScore : 0;

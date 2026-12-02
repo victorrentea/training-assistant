@@ -2682,7 +2682,9 @@ components:
         tips:
           anyOf:
           - additionalProperties:
-              type: string
+              items:
+                type: string
+              type: array
             type: object
           - type: 'null'
           title: Tips
