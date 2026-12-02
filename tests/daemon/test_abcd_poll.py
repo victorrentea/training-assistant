@@ -1,5 +1,5 @@
-"""The reactions bar's A/B/C/D vote: one vote per participant, anonymous counts,
-forgotten 5 minutes after the last vote."""
+"""The reactions bar's A/B/C/D vote: several letters per participant, a second tap
+unticks, anonymous counts, forgotten 5 minutes after the last tick."""
 import pytest
 from fastapi import FastAPI
 from starlette.testclient import TestClient
@@ -26,12 +26,15 @@ def poll(clock):
     return AbcdPoll(clock)
 
 
-def test_counts_one_vote_per_participant_and_a_second_tap_moves_it(poll):
+def test_several_letters_per_participant_and_untick(poll):
     poll.vote("u1", "🇦")
     poll.vote("u2", "🇦")
     poll.vote("u3", "🇧")
     poll.vote("u1", "🇩")
-    assert poll.counts() == {"🇦": 1, "🇧": 1, "🇨": 0, "🇩": 1}
+    assert poll.counts() == {"🇦": 2, "🇧": 1, "🇨": 0, "🇩": 1}
+    assert poll.voters() == 3 and poll.mine("u1") == ["🇦", "🇩"]
+    poll.vote("u3", "🇧", on=False)  # their only tick gone: no longer a voter
+    assert poll.voters() == 2 and poll.counts()["🇧"] == 0 and poll.mine("u3") == []
 
 
 def test_only_letters_are_votes(poll):
@@ -69,22 +72,36 @@ def client(poll):
     participant_state.emoji_global_enabled = True
 
 
-def _react(c, pid, emoji):
-    return c.post("/api/participant/emoji/reaction", json={"emoji": emoji}, headers={"X-Participant-ID": pid})
+def _tick(c, pid, letter, on=True):
+    return c.post("/api/participant/emoji/abcd", json={"letter": letter, "on": on}, headers={"X-Participant-ID": pid})
 
 
-def test_a_letter_reaction_votes_and_broadcasts_anonymous_counts(client, poll):
+def test_ticking_broadcasts_anonymous_counts_and_unticking_takes_it_back(client, poll):
     c, sent = client
-    assert _react(c, "u1", "🇩").status_code == 204
+    assert _tick(c, "u1", "🇩").status_code == 204
     assert poll.counts()["🇩"] == 1
     msg = sent[-1]
     assert msg.type == "abcd_poll_updated" and msg.voters == 1 and msg.counts["🇩"] == 1
     assert "u1" not in msg.model_dump_json()
+    assert _tick(c, "u1", "🇩", on=False).status_code == 204
+    assert poll.counts()["🇩"] == 0
+
+
+def test_a_plain_reaction_is_not_a_vote(client, poll):
+    c, _ = client
+    c.post("/api/participant/emoji/reaction", json={"emoji": "🇦"}, headers={"X-Participant-ID": "u1"})
+    assert poll.counts()["🇦"] == 0
+
+
+def test_only_letters_and_a_participant_id(client):
+    c, _ = client
+    assert _tick(c, "u1", "❤️").status_code == 400
+    assert c.post("/api/participant/emoji/abcd", json={"letter": "🇦"}).status_code == 400
 
 
 def test_no_vote_while_emojis_are_switched_off(client, poll):
     from daemon.participant.state import participant_state
     c, _ = client
     participant_state.emoji_global_enabled = False
-    _react(c, "u1", "🇦")
+    _tick(c, "u1", "🇦")
     assert poll.counts()["🇦"] == 0

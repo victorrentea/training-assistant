@@ -369,11 +369,11 @@ class EmojiCountersUpdatedMsg(BaseModel):
 
 
 class AbcdPollUpdatedMsg(BaseModel):
-    """The reactions bar's A/B/C/D vote: votes per letter, anonymous. Sent after every vote
+    """The reactions bar's A/B/C/D vote: ticks per letter, anonymous. Sent after every tick
     (throttled); the vote forgets itself `resets_in_s` after the last one."""
     type: Literal["abcd_poll_updated"] = "abcd_poll_updated"
-    counts: dict[str, int]   # letter emoji (🇦 🇧 🇨 🇩) → how many voted it, every letter present
-    voters: int              # how many voted, one vote each
+    counts: dict[str, int]   # letter emoji (🇦 🇧 🇨 🇩) → how many ticked it, every letter present
+    voters: int              # how many ticked at least one letter (several allowed each)
     resets_in_s: int         # seconds until the counts go back to zero, unless someone votes again
 
 

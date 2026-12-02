@@ -1017,7 +1017,7 @@ components:
             description: Map of emoji character to total reaction count
 
     abcd_poll_updated:
-      summary: The reactions bar's A/B/C/D vote — votes per letter, anonymous; it resets 5 minutes after the last vote
+      summary: The reactions bar's A/B/C/D vote — ticks per letter (several per person), anonymous; it resets 5 minutes after the last tick
       x-feature: emoji
       payload:
         type: object
@@ -1030,10 +1030,10 @@ components:
             type: object
             additionalProperties:
               type: integer
-            description: Letter emoji (🇦 🇧 🇨 🇩) to how many voted it; every letter present
+            description: Letter emoji (🇦 🇧 🇨 🇩) to how many ticked it; every letter present
           voters:
             type: integer
-            description: How many voted, one vote each (a second tap moves the vote)
+            description: How many ticked at least one letter (several allowed; a second tap unticks)
           resets_in_s:
             type: integer
             description: Seconds until the counts go back to zero, unless someone votes again

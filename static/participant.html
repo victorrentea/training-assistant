@@ -284,10 +284,17 @@ aside .nav-item{padding-top:.25rem;padding-bottom:.25rem}
 :root { --emoji-glow: drop-shadow(2px 0 0 var(--emoji-outline)) drop-shadow(-2px 0 0 var(--emoji-outline)) drop-shadow(0 2px 0 var(--emoji-outline)) drop-shadow(0 -2px 0 var(--emoji-outline)) drop-shadow(0 0 6px var(--emoji-outline)); }
 @media (hover: hover) { .emoji-btn:hover { filter: var(--emoji-glow); } }
 .emoji-stack .emoji-stack-btn.is-target { filter: var(--emoji-glow); }
-/* The A/B/C/D vote's share, to the right of its letter. */
-.abcd-pct { position: absolute; left: calc(100% + .4rem); transform: translateY(-50%); white-space: nowrap; pointer-events: none;
-  padding: .15rem .5rem; border-radius: 9999px; font-size: .8rem; font-weight: 700; font-variant-numeric: tabular-nums;
-  background: var(--color-surface-container-high, #dde3e5); color: var(--color-on-surface, #161d1f); box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+/* The A/B/C/D vote's share: a bubble against the strip's right edge, in the strip's colour, drawn over it. */
+.abcd-pct { position: absolute; left: calc(100% - .5rem); z-index: 2; transform: translateY(-50%); white-space: nowrap; pointer-events: none;
+  padding: .15rem .55rem; border-radius: 9999px; font-size: .8rem; font-weight: 700; font-variant-numeric: tabular-nums;
+  background: rgb(247, 249, 251); border: 1.5px solid rgba(150, 160, 165, 0.6); color: var(--color-on-surface, #161d1f); }
+:where(html.dark) .abcd-pct { background: rgb(18, 21, 26); border-color: rgba(60, 72, 77, 0.7); color: #dce4e9; }
+/* A ticked letter: a small green circled ✓ on its corner. */
+.emoji-stack-btn[data-emoji] { position: relative; }
+.emoji-stack-btn.abcd-ticked::after { content: '✓'; position: absolute; right: .1rem; bottom: .1rem; width: 1.05rem; height: 1.05rem;
+  border-radius: 50%; background: #2f9e44; color: #fff; font-size: .7rem; font-weight: 900; line-height: 1.05rem; text-align: center;
+  box-shadow: 0 0 0 2px rgb(247, 249, 251); }
+:where(html.dark) .emoji-stack-btn.abcd-ticked::after { box-shadow: 0 0 0 2px rgb(18, 21, 26); }
 /* In the sidebar: as wide as the menu, every button an equal share of it. */
 #side-emoji-slot:empty { display: none; }
 #side-emoji-slot { padding: .15rem 0 .35rem; }
@@ -3480,6 +3487,8 @@ function sendUploadPaste() {
   });
 }
 function sendEmoji(emoji, btn) {
+  // A letter of the A/B/C/D vote is a tick: a second tap unticks it, without a reaction.
+  if (ABCD_LETTERS.indexOf(emoji) >= 0 && !_toggleAbcd(emoji)) return;
   if (emoji === '☕') _hideBreakReminder();
   showDesktopEmojiFloat(emoji, btn);
   if (!_sessionId) return;
@@ -3491,19 +3500,40 @@ function sendEmoji(emoji, btn) {
     if (r.status === 429) _showEmojiThrottleToast();
   }).catch(function(e) { console.error('emoji send failed', e); });
 }
-// The A/B/C/D vote in the 👍 stack: next to each letter, the share of voters who picked it —
-// "50% of 20👥" (Victor, 2026-12-02). It clears itself when the daemon's 5-minute idle reset is due.
-var _abcdPoll = null, _abcdPollTimer = null;
+// The A/B/C/D vote in the 👍 stack (Victor, 2026-12-02): a tap ticks a letter (a green ✓ on it, several
+// allowed), a second tap unticks it; next to each letter, the share of voters who ticked it — "50% of 20👥".
+// Everything clears when the daemon's 5-minute idle reset is due.
+var ABCD_LETTERS = ['🇦', '🇧', '🇨', '🇩'];
+var _abcdPoll = null, _abcdPollTimer = null, _abcdMine = {};
 function _applyAbcdPoll(poll) {
   clearTimeout(_abcdPollTimer);
   _abcdPoll = poll && poll.voters ? poll : null;
-  if (_abcdPoll) _abcdPollTimer = setTimeout(function () { _abcdPoll = null; _renderAbcdPoll(); }, Math.max(1, _abcdPoll.resets_in_s) * 1000);
+  if (_abcdPoll) _abcdPollTimer = setTimeout(function () { _abcdPoll = null; _abcdMine = {}; _renderAbcdPoll(); }, Math.max(1, _abcdPoll.resets_in_s) * 1000);
   _renderAbcdPoll();
 }
+function _applyMyAbcd(letters) {
+  _abcdMine = {};
+  (letters || []).forEach(function (l) { _abcdMine[l] = true; });
+  _renderAbcdPoll();
+}
+// Ticks or unticks; true when it was a tick (the caller then also sends it as a reaction).
+function _toggleAbcd(letter) {
+  var on = !_abcdMine[letter];
+  if (on) _abcdMine[letter] = true; else delete _abcdMine[letter];
+  _renderAbcdPoll();
+  if (_sessionId) fetch('/' + _sessionId + '/api/participant/emoji/abcd', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Participant-ID': _myUUID },
+    body: JSON.stringify({ letter: letter, on: on })
+  }).catch(function () { /* the next broadcast reconciles */ });
+  return on;
+}
 function _renderAbcdPoll() {
-  ['🇦', '🇧', '🇨', '🇩'].forEach(function (letter) {
+  ABCD_LETTERS.forEach(function (letter) {
     var btn = document.querySelector('.emoji-stack-btn[data-emoji="' + letter + '"]');
     if (!btn) return;
+    btn.classList.toggle('abcd-ticked', !!_abcdMine[letter]);
+    btn.setAttribute('aria-pressed', _abcdMine[letter] ? 'true' : 'false');
     var list = btn.parentNode, label = list.querySelector('.abcd-pct[data-emoji="' + letter + '"]');
     var n = _abcdPoll ? (_abcdPoll.counts[letter] || 0) : null;
     if (n === null) { if (label) label.remove(); return; }
@@ -6259,6 +6289,7 @@ function shouldFlagPromptsUnread(newCount, previousCount) {
 function _applyState(msg) {
   if (msg.emoji_catalog) renderEmojiBar(msg.emoji_catalog);
   if (msg.abcd_poll !== undefined) _applyAbcdPoll(msg.abcd_poll);
+  if (msg.my_abcd !== undefined) _applyMyAbcd(msg.my_abcd);
   // Attention master switch — render/remove the bell + permission affordance.
   if (msg.attention_enabled !== undefined) _applyAttentionEnabled(msg.attention_enabled);
   // FX is per-participant, so it is never in this broadcast snapshot — ask.

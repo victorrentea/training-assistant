@@ -367,6 +367,7 @@ class ParticipantStateResponse(BaseModel):
     emoji_catalog: list[EmojiDef]
     # The reactions bar's A/B/C/D vote, while one is running (None once it has reset)
     abcd_poll: AbcdPollUpdatedMsg | None = None
+    my_abcd: list[str] = []  # the letters this participant ticked in it
     # Attention master switch — drives the bell button + notification affordance.
     attention_enabled: bool = False
 
@@ -376,6 +377,11 @@ def _abcd_poll_state() -> dict | None:
     from daemon.emoji.router import abcd_poll_msg
     msg = abcd_poll_msg()
     return msg.model_dump() if msg.voters else None
+
+
+def _my_abcd(pid: str) -> list[str]:
+    from daemon.emoji.abcd_poll import abcd_poll
+    return abcd_poll.mine(pid)
 
 
 def _seen_slides_state() -> dict | None:
@@ -1036,6 +1042,7 @@ async def get_participant_state(request: Request):
         # Emoji counters (talk mode)
         "emoji_counters": dict(ps.emoji_counters),
         "abcd_poll": _abcd_poll_state(),
+        "my_abcd": _my_abcd(pid),
         # Slides (from misc state — synced from Railway)
         "slides_current": misc_state.current_slide,
         # After "Clear slides" a joining phone must not fall back to page 1.

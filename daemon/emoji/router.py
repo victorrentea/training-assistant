@@ -5,7 +5,7 @@ import time
 
 from fastapi import APIRouter, Request, Response
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from daemon import log as daemon_log
 from daemon.emoji.abcd_poll import abcd_poll
@@ -26,6 +26,10 @@ class EmojiReactionRequest(BaseModel):
 
 class OkResponse(BaseModel):
     ok: bool = True
+
+class AbcdVoteRequest(BaseModel):
+    letter: str = Field(description="🇦, 🇧, 🇨 or 🇩")
+    on: bool = Field(default=True, description="true ticks the letter, false unticks it")
 
 class EmojiGlobalStateResponse(BaseModel):
     emoji_global_enabled: bool
@@ -89,7 +93,7 @@ _emoji_throttle = AsyncThrottle(0.5, _broadcast_emoji_counters_now)
 
 def abcd_poll_msg() -> AbcdPollUpdatedMsg:
     counts = abcd_poll.counts()
-    return AbcdPollUpdatedMsg(counts=counts, voters=sum(counts.values()), resets_in_s=abcd_poll.resets_in_s())
+    return AbcdPollUpdatedMsg(counts=counts, voters=abcd_poll.voters(), resets_in_s=abcd_poll.resets_in_s())
 
 
 async def _broadcast_abcd_poll_now() -> None:
@@ -126,10 +130,6 @@ async def emoji_reaction(request: Request, body: EmojiReactionRequest):
     host_exempt = pid == "__host__" and not request.headers.get(RAILWAY_PROXY_MARKER)
     if not host_exempt and not emoji_rate_limiter.allow(pid):
         return JSONResponse({"error": "Too many reactions"}, status_code=429)
-
-    # A letter is a vote too: counted even when the room's overlay budget below is spent.
-    if abcd_poll.vote(pid, emoji):
-        _abcd_throttle.schedule()
 
     # Over the global cap: same silent 204, and nothing else happens — no overlay,
     # no host notify, no talk counter, no per-reaction log line. Checked after the
@@ -181,3 +181,18 @@ async def toggle_emoji_global():
 
     daemon_log.info("emoji  ", f"❤️ reactions {'enabled' if enabled else 'disabled'} (master switch)")
     return EmojiGlobalStateResponse(emoji_global_enabled=enabled)
+
+
+@participant_router.post("/abcd", status_code=204)
+async def abcd_vote(request: Request, body: AbcdVoteRequest):
+    """Tick or untick a letter of the reactions bar's A/B/C/D vote (several allowed).
+    Ticking also sends the letter as a reaction, separately: this only counts."""
+    pid = request.headers.get("x-participant-id")
+    if not pid:
+        return JSONResponse({"error": "Missing X-Participant-ID"}, status_code=400)
+    if not participant_state.emoji_global_enabled:
+        return Response(status_code=204)  # emojis switched off: no vote either, silently
+    if not abcd_poll.vote(pid, body.letter.strip(), body.on):
+        return JSONResponse({"error": "Not a letter of the vote"}, status_code=400)
+    _abcd_throttle.schedule()
+    return Response(status_code=204)

@@ -345,6 +345,26 @@ paths:
         '204':
           description: Successful Response
       x-feature: emoji
+  /api/participant/emoji/abcd:
+    post:
+      tags:
+      - emoji
+      summary: Abcd Vote
+      description: 'Tick or untick a letter of the reactions bar''s A/B/C/D vote (several
+        allowed).
+
+        Ticking also sends the letter as a reaction, separately: this only counts.'
+      operationId: abcd_vote_api_participant_emoji_abcd_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AbcdVoteRequest'
+        required: true
+      responses:
+        '204':
+          description: Successful Response
+      x-feature: emoji
   /api/{session_id}/host/emoji/global-toggle:
     post:
       tags:
@@ -2326,10 +2346,25 @@ components:
       - voters
       - resets_in_s
       title: AbcdPollUpdatedMsg
-      description: 'The reactions bar''s A/B/C/D vote: votes per letter, anonymous.
-        Sent after every vote
+      description: 'The reactions bar''s A/B/C/D vote: ticks per letter, anonymous.
+        Sent after every tick
 
         (throttled); the vote forgets itself `resets_in_s` after the last one.'
+    AbcdVoteRequest:
+      properties:
+        letter:
+          type: string
+          title: Letter
+          description: 🇦, 🇧, 🇨 or 🇩
+        'on':
+          type: boolean
+          title: 'On'
+          description: true ticks the letter, false unticks it
+          default: true
+      type: object
+      required:
+      - letter
+      title: AbcdVoteRequest
     ActivityReportRequest:
       properties:
         current_view:
@@ -4372,6 +4407,12 @@ components:
           anyOf:
           - $ref: '#/components/schemas/AbcdPollUpdatedMsg'
           - type: 'null'
+        my_abcd:
+          items:
+            type: string
+          type: array
+          title: My Abcd
+          default: []
         attention_enabled:
           type: boolean
           title: Attention Enabled
