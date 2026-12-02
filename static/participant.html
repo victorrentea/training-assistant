@@ -169,6 +169,16 @@ body{visibility:hidden}
    Chrome paints the selection in HighlightText, so pdf.js's stand-in font appeared on top of the slide (Victor, 2026-12-02). */
 .textLayer ::selection{color:transparent;background:rgba(0,110,255,.28)}
 .textLayer br::selection{background:transparent}
+.textLayer span.find-hit{background:rgba(255,213,0,.42);border-radius:2px}
+.textLayer span.find-cur{background:rgba(255,140,0,.6);outline:2px solid rgba(255,120,0,.95);border-radius:2px}
+#slides-find{display:none;position:absolute;top:1.5rem;right:5.5rem;z-index:21;align-items:center;gap:.25rem;padding:.375rem .5rem .375rem .875rem;border-radius:9999px}
+#slides-find.open{display:flex}
+#slides-find input{width:11rem;background:transparent!important;border:0!important;box-shadow:none!important;outline:0;font-size:.875rem;color:var(--color-on-surface,#2a3439)}
+#slides-find .find-count{font-size:.8rem;min-width:4.5rem;text-align:right;color:var(--color-outline,#6b7378);white-space:nowrap}
+#slides-find .find-count.none{color:#c0392b}
+#slides-find button{display:flex;padding:.25rem;border-radius:9999px;color:var(--color-on-surface-variant,#566166);cursor:pointer}
+#slides-find button:hover{background:rgba(128,128,128,.18)}
+@media (max-width:640px){#slides-find{display:none!important}}
 .textLayer .endOfContent{display:block;position:absolute;inset:100% 0 0;z-index:0;cursor:default;user-select:none}
 .textLayer.selecting .endOfContent{top:0}
 /* The canvas underneath must not steal the drag that starts a selection. */
@@ -1912,6 +1922,15 @@ aside .nav-item{padding-top:.25rem;padding-bottom:.25rem}
 <span class="material-symbols-outlined">download</span>
 </a>
 </div>
+<!-- Find bar (Cmd/Ctrl+F while the Slides view is showing): searches the whole PDF, not just the drawn pages -->
+<div id="slides-find" class="glass whisper-shadow border border-outline-variant border-opacity-10" role="search">
+  <span class="material-symbols-outlined text-on-surface-variant" style="font-size:1.25rem">search</span>
+  <input id="slides-find-input" type="text" placeholder="Find in slides" autocomplete="off" spellcheck="false" aria-label="Find in slides">
+  <span id="slides-find-count" class="find-count"></span>
+  <button type="button" id="slides-find-prev" aria-label="Previous match"><span class="material-symbols-outlined" style="font-size:1.25rem">keyboard_arrow_up</span></button>
+  <button type="button" id="slides-find-next" aria-label="Next match"><span class="material-symbols-outlined" style="font-size:1.25rem">keyboard_arrow_down</span></button>
+  <button type="button" id="slides-find-close" aria-label="Close find"><span class="material-symbols-outlined" style="font-size:1.25rem">close</span></button>
+</div>
 <!-- Slides Container (double-buffer stack) -->
 <div id="pdf-stack" class="flex-grow relative h-full">
   <div id="pdf-pages"     class="pdf-buffer buf-front overflow-y-auto scroll-smooth py-8 px-8 space-y-4"></div>
@@ -2116,7 +2135,7 @@ window.pdfViewerReady = new Promise(function(resolve) { window._markPdfViewerRea
       section.appendChild(canvas);
       if (i === proxies.length - 1) section.classList.add('pb-32');
       fragment.appendChild(section);
-      const entry = { n: i + 1, proxy, section, canvas, state: 'blank', token: null, task: null, textLayer: null, waiters: [] };
+      const entry = { n: i + 1, proxy, section, canvas, state: 'blank', token: null, task: null, textLayer: null, textDivs: null, waiters: [] };
       pageEntries.set(section, entry);
       return entry;
     });
@@ -2197,6 +2216,7 @@ window.pdfViewerReady = new Promise(function(resolve) { window._markPdfViewerRea
     if (entry.task) { try { entry.task.cancel(); } catch (_) {} entry.task = null; }
     if (entry.textLayer) { try { entry.textLayer.cancel(); } catch (_) {} entry.textLayer = null; }
     entry.section.querySelectorAll('.pdf-overlay').forEach(function(layer) { layer.remove(); });
+    entry.textDivs = null;
     entry.canvas.width = 0;
     entry.canvas.height = 0;
     entry.section.classList.add('pdf-blank');
@@ -2308,7 +2328,9 @@ window.pdfViewerReady = new Promise(function(resolve) { window._markPdfViewerRea
       });
       await entry.textLayer.render();
       if (stale()) return;
+      entry.textDivs = entry.textLayer.textDivs;
       entry.textLayer = null;
+      paintFind(pager, entry);
       const annotations = await page.getAnnotations({ intent: 'display' });
       if (stale()) return;
       if (annotations && annotations.length) {
@@ -2707,6 +2729,188 @@ window.pdfViewerReady = new Promise(function(resolve) { window._markPdfViewerRea
     }
   }
   document.addEventListener('copy', onSlidesCopy);
+
+  // ---- Find in the whole deck (Cmd/Ctrl+F) ---------------------------------
+  // The browser's own find only sees the text layers of the pages drawn right now,
+  // so with Slides showing the shortcut opens this bar, which searches the text of
+  // every page through the PDF document and then draws the one page it jumps to.
+  const find = { open: false, query: '', doc: null, matches: [], cur: -1, seq: 0, timer: null };
+  const findTexts = new WeakMap(); // pdfDoc -> Promise<[{text, starts}]>, one entry per page, lower-cased
+
+  function pageTextIndex(doc) {
+    let cached = findTexts.get(doc);
+    if (cached) return cached;
+    cached = (async function() {
+      const pages = new Array(doc.numPages);
+      for (let from = 0; from < doc.numPages; from += 8) {
+        const batch = [];
+        for (let n = from + 1; n <= Math.min(from + 8, doc.numPages); n++) {
+          batch.push(doc.getPage(n).then(function(p) { return p.getTextContent(); }).then(function(content) {
+            // Items are joined as the eye reads them: a line end is a space, except after
+            // a hyphen, where the word goes on ("simpli-" + "fied").
+            let text = '';
+            const starts = [];
+            const items = content.items.filter(function(it) { return typeof it.str === 'string'; });
+            items.forEach(function(it, i) {
+              starts.push(text.length);
+              let str = it.str.toLowerCase();
+              if (it.hasEOL) str = /\w-$/.test(str) ? str.slice(0, -1) : str + ' ';
+              text += str;
+            });
+            pages[n - 1] = { text, starts, count: items.length };
+          }).catch(function() { pages[n - 1] = { text: '', starts: [], count: 0 }; }));
+        }
+        await Promise.all(batch);
+      }
+      return pages;
+    })();
+    findTexts.set(doc, cached);
+    return cached;
+  }
+
+  function findMatches(pages, query) {
+    const out = [];
+    pages.forEach(function(page, p) {
+      let at = page.text.indexOf(query);
+      while (at >= 0) {
+        const end = at + query.length;
+        let first = 0;
+        while (first + 1 < page.starts.length && page.starts[first + 1] <= at) first++;
+        let last = first;
+        while (last + 1 < page.starts.length && page.starts[last + 1] < end) last++;
+        out.push({ page: p + 1, first, last });
+        at = page.text.indexOf(query, end);
+      }
+    });
+    return out;
+  }
+
+  // Marks the matches on one drawn page; the current one stands out.
+  function paintFind(pager, entry) {
+    if (!find.open || !entry.textDivs || pager !== Slides.front.pager || find.doc !== pager.pdfDoc) return;
+    entry.textDivs.forEach(function(div) { div.classList.remove('find-hit', 'find-cur'); });
+    find.matches.forEach(function(m, i) {
+      if (m.page !== entry.n) return;
+      for (let k = m.first; k <= m.last; k++) {
+        const div = entry.textDivs[k];
+        if (div) div.classList.add(i === find.cur ? 'find-cur' : 'find-hit');
+      }
+    });
+  }
+
+  function clearFindPaint() {
+    document.querySelectorAll('.textLayer .find-hit, .textLayer .find-cur').forEach(function(div) {
+      div.classList.remove('find-hit', 'find-cur');
+    });
+  }
+
+  function paintAllFind() {
+    const pager = Slides.front.pager;
+    pager.drawn.forEach(function(entry) { paintFind(pager, entry); });
+  }
+
+  function setFindCount(text, none) {
+    const el = document.getElementById('slides-find-count');
+    el.textContent = text;
+    el.classList.toggle('none', !!none);
+  }
+
+  async function runFind() {
+    const buf = Slides.front;
+    const seq = ++find.seq;
+    clearFindPaint();
+    find.matches = [];
+    find.cur = -1;
+    find.query = document.getElementById('slides-find-input').value.toLowerCase();
+    find.doc = buf.pdfDoc;
+    if (!find.query.trim() || !buf.pdfDoc) { setFindCount(''); return; }
+    setFindCount('…');
+    const pages = await pageTextIndex(buf.pdfDoc);
+    if (seq !== find.seq || !find.open) return;
+    find.matches = findMatches(pages, find.query);
+    if (!find.matches.length) { setFindCount('No results', true); return; }
+    // Start from the first match on or after the page being read.
+    const reading = pageAt(buf.pager, buf.el.scrollTop + buf.el.clientHeight / 3);
+    let start = find.matches.findIndex(function(m) { return m.page >= reading; });
+    if (start < 0) start = 0;
+    await gotoFind(start);
+  }
+
+  async function gotoFind(index) {
+    const buf = Slides.front, pager = buf.pager, count = find.matches.length;
+    if (!count) return;
+    find.cur = ((index % count) + count) % count;
+    const m = find.matches[find.cur];
+    setFindCount((find.cur + 1) + ' of ' + count);
+    const seq = ++find.seq;
+    clearFindPaint();
+    const entry = pager.pages[m.page - 1];
+    if (!entry) return;
+    const el = buf.el;
+    const top = pageTops(pager)[m.page - 1];
+    if (top > el.scrollTop + el.clientHeight || top + entry.section.offsetHeight < el.scrollTop) scrollBufferTo(buf, Math.max(0, top - 16));
+    await whenPageDrawn(pager, m.page);
+    if (seq !== find.seq || !find.open || Slides.front !== buf) return;
+    paintAllFind();
+    const span = entry.textDivs && entry.textDivs[m.first];
+    if (!span) return;
+    const box = span.getBoundingClientRect(), view = el.getBoundingClientRect();
+    if (box.top < view.top + 80 || box.bottom > view.bottom - 80) {
+      scrollBufferTo(buf, Math.max(0, el.scrollTop + box.top - view.top - el.clientHeight / 2));
+    }
+  }
+
+  function findVisible() {
+    const v = document.getElementById('slides-view');
+    return !!(v && v.getClientRects().length && Slides.front.pdfDoc);
+  }
+
+  function openFind() {
+    const bar = document.getElementById('slides-find'), input = document.getElementById('slides-find-input');
+    find.open = true;
+    bar.classList.add('open');
+    input.focus();
+    input.select();
+    if (input.value && find.doc !== Slides.front.pdfDoc) runFind();
+    else if (input.value) paintAllFind();
+  }
+
+  function closeFind() {
+    if (!find.open) return;
+    find.open = false;
+    find.seq++;
+    document.getElementById('slides-find').classList.remove('open');
+    clearFindPaint();
+  }
+
+  document.addEventListener('keydown', function(e) {
+    if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && (e.key === 'f' || e.key === 'F')) {
+      if (!findVisible()) return; // everywhere else the browser's own find stays
+      e.preventDefault();
+      openFind();
+    } else if (e.key === 'Escape' && find.open) {
+      closeFind();
+    }
+  }, true);
+  (function wireFind() {
+    const input = document.getElementById('slides-find-input');
+    input.addEventListener('input', function() {
+      clearTimeout(find.timer);
+      find.timer = setTimeout(function() { find.timer = null; runFind(); }, 150);
+    });
+    input.addEventListener('keydown', function(e) {
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      if (find.timer) { clearTimeout(find.timer); find.timer = null; runFind(); return; }
+      if (find.doc !== Slides.front.pdfDoc) { runFind(); return; }
+      gotoFind(find.cur + (e.shiftKey ? -1 : 1));
+    });
+    document.getElementById('slides-find-next').addEventListener('click', function() { gotoFind(find.cur + 1); input.focus(); });
+    document.getElementById('slides-find-prev').addEventListener('click', function() { gotoFind(find.cur - 1); input.focus(); });
+    document.getElementById('slides-find-close').addEventListener('click', closeFind);
+  })();
+
+
   // pdf.js's own drag mitigation: while dragging, .endOfContent covers the page
   // so releasing past the last glyph does not run into the next page's spans.
   document.addEventListener('pointerdown', function(e) {

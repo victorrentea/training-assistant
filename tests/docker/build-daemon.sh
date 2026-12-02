@@ -45,7 +45,10 @@ echo "=== Running tests ==="
 GENERATED_DIR="$REPO_ROOT/docs/sequences/extracted"
 mkdir -p "$GENERATED_DIR"
 # Always exclude nightly tests; additional args are appended
-docker run --rm -v "$GENERATED_DIR:/app/docs/sequences/extracted" hermetic-daemon -m "not nightly" "$@"
+# SCREENSHOT_DIR=<host dir>: tests that take screenshots write them there
+SHOTS_ARGS=()
+if [ -n "$SCREENSHOT_DIR" ]; then mkdir -p "$SCREENSHOT_DIR"; SHOTS_ARGS=(-v "$SCREENSHOT_DIR:$SCREENSHOT_DIR" -e SCREENSHOT_DIR); fi
+docker run --rm "${SHOTS_ARGS[@]}" -v "$GENERATED_DIR:/app/docs/sequences/extracted" hermetic-daemon -m "not nightly" "$@"
 
 # Cleanup
 rm -rf "$BUILD_DIR"
