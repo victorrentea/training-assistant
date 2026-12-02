@@ -18,6 +18,9 @@ from pathlib import Path
 from pypdf import PdfReader, PdfWriter
 from pypdf.generic import RectangleObject
 
+from daemon import log
+from daemon.slides import ligatures
+
 Box = tuple[float, float, float, float]  # left, bottom, right, top, in points
 
 _BBOX = re.compile(r"%%HiResBoundingBox: ([\d.]+) ([\d.]+) ([\d.]+) ([\d.]+)")
@@ -85,8 +88,17 @@ def _compress_range(source: Path, out: Path, first: int | None = None, last: int
 
 
 def compress(source: Path, out: Path, pages: int) -> None:
-    """Pictures resampled for a screen (PowerPoint embeds every emoji as a picture).
-    A whole deck is done in chunks on several cores: 8 s instead of 45."""
+    """Pictures resampled for a screen (PowerPoint embeds every emoji as a picture), and
+    the ligatures PowerPoint left out of the text made copyable (daemon/slides/ligatures.py)."""
+    _compress(source, out, pages)
+    try:
+        ligatures.repair(out)
+    except Exception as e:  # copyable ligatures are a nicety: never fail a print for them
+        log.info("slides", f"ligature repair skipped: {e}")
+
+
+def _compress(source: Path, out: Path, pages: int) -> None:
+    """A whole deck is done in chunks on several cores: 8 s instead of 45."""
     if pages < _PARALLEL_FROM_PAGES:
         if _compress_range(source, out).wait(timeout=_GS_TIMEOUT_S) != 0:
             raise PdfToolError("Ghostscript failed to compress the pages")

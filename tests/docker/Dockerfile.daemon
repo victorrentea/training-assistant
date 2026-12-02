@@ -12,6 +12,7 @@ RUN pip install \
     anthropic \
     httpx \
     pypdf \
+    fonttools \
     pytest==9.0.2 \
     pytest-bdd==8.1.0 \
     pytest-playwright \

@@ -165,6 +165,10 @@ body{visibility:hidden}
 .textLayer > :not(.markedContent),.textLayer .markedContent span:not(.markedContent){z-index:1}
 .textLayer span.markedContent{top:0;height:0}
 .textLayer span[role="img"]{user-select:none;cursor:default}
+/* Selected slide text stays invisible: only the highlight shows, over the slide's own glyphs. Without a color here
+   Chrome paints the selection in HighlightText, so pdf.js's stand-in font appeared on top of the slide (Victor, 2026-12-02). */
+.textLayer ::selection{color:transparent;background:rgba(0,110,255,.28)}
+.textLayer br::selection{background:transparent}
 .textLayer .endOfContent{display:block;position:absolute;inset:100% 0 0;z-index:0;cursor:default;user-select:none}
 .textLayer.selecting .endOfContent{top:0}
 /* The canvas underneath must not steal the drag that starts a selection. */
