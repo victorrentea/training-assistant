@@ -1074,7 +1074,14 @@ aside .nav-item{padding-top:.25rem;padding-bottom:.25rem}
 .aishare-track { touch-action: pan-y; }
 .aishare-track.answered { cursor: pointer; }
 .aishare-track.answered .aishare-slider { pointer-events: none; }
-.aishare-range-hint { margin-top: .45rem; text-align: center; font-size: .8rem; color: var(--color-on-surface-variant, #566166); }
+.aishare-range-hint { margin-top: .5rem; text-align: center; font-size: .95rem; font-weight: 600; color: var(--color-on-surface-variant, #566166); }
+/* When the hint first shows up, a bright band sweeps across it twice (Victor, 2026-12-02). */
+.aishare-range-hint.shine { background: linear-gradient(100deg, var(--color-on-surface-variant, #566166) 38%, var(--aishare-me) 50%, var(--color-on-surface-variant, #566166) 62%);
+  background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: aishare-shine 1.3s ease-in-out 2 both, aishare-hint-in .35s ease-out both; }
+@keyframes aishare-shine { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@keyframes aishare-hint-in { from { opacity: 0; transform: translateY(4px) scale(.96); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .aishare-range-hint.shine { animation: none; background: none; color: var(--color-on-surface-variant, #566166); } }
 .aishare-range-hint:empty { display: none; }
 .aishare-range-clear { margin-left: .35rem; padding: 0 .3rem; border: 0; border-radius: 4px; background: none; color: inherit; font: inherit; font-size: .85rem; opacity: .7; cursor: pointer; vertical-align: middle; }
 .aishare-range-clear:hover { opacity: 1; background: color-mix(in srgb, currentColor 15%, transparent); }
@@ -6794,8 +6801,15 @@ function _aiShareShowSpan(card, span) {
   // Committed only: switching the bar over in the middle of the first drag would drop that drag.
   var answered = _aiShareAnswered(card.dataset.q);
   card.querySelector('.aishare-track').classList.toggle('answered', answered);
-  card.querySelector('.aishare-range-hint').textContent = !answered ? '' : span ?
-    'Drag the dot to move the range · press the bar to resize it' : 'Not sure? Press elsewhere on the bar to answer a range (optional)';
+  var hint = card.querySelector('.aishare-range-hint');
+  var text = !answered ? '' : span ?
+    'Drag the dot to move the range · click the bar to resize it' : 'To answer with a range, click elsewhere on the bar.';
+  if (text && !hint.textContent) {
+    hint.classList.remove('shine');
+    void hint.offsetWidth;  // restart the animation
+    hint.classList.add('shine');
+  }
+  hint.textContent = text;
 }
 
 // Once a slider is answered, its bar takes the pointer itself (Victor, 2026-12-02): pressed on the thumb it drags
