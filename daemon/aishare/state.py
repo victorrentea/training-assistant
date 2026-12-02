@@ -75,24 +75,27 @@ QUESTIONS: list[dict] = [
      "low": "0% – None 🙈/💪", "high": "100% – Every line 🔍"},
     {"id": "devex_pain", "kind": "ranking", "text": "DevEx: What burns your ⏱️ time, 🧠 brain or 😡 emotions?",
      # "Key: detail" — the key is shown in bold; items participants add follow the same rule.
-     "options": ["Code Review: waiting / performing", "Meetings: too many / too long", "Bureaucracy",
+     "options": ["Code Review: waiting / performing", "Meetings: too many / too long",
+                 "Bureaucracy: slow processes, lack of permissions…",
                  "Tech debt: legacy code, lack of tests", "Requirements: unclear / ever-changing", "Context switching",
-                 "Permissions: lack of access", "CI: slow pipeline / flaky tests", "Blocked: by other teams",
+                 "CI: slow pipeline / flaky tests", "Blocked: by other teams",
                  "Documentation: missing or obsolete", "Tokens: not enough"],
      # Shown, in small type, inside an item's box once the participant 🔥s it (Victor, 2026-12-01).
      # Keyed by the item's text: an item without a tip (or one a participant added) shows none.
-     "tips": {  # one 💡 line per idea (Victor, 2026-12-02)
+     "tips": {  # one 💡 line per idea (Victor, 2026-12-02); [text](https://…) is a link
          "Code Review: waiting / performing": ["deterministic guardrails", "adversarial review, and much more we'll discuss"],
          "Meetings: too many / too long": [
-             "before: email recipient-personalized AI-generated teaser bullets",
+             "before: email recipient-personalized 🤖-generated teaser bullets",
              "during: keep it short (<45 min), vibe-code a prototype or an animated diagram together",
-             "after: push the AI-generated summary on git"],
-         "Bureaucracy": ["AI drafts emails against the corporate friction"],
+             "after: push the 🤖-generated summary on git"],
+         "Bureaucracy: slow processes, lack of permissions…": ["🤖 drafts emails against the corporate friction"],
          "Tech debt: legacy code, lack of tests": [
-             "AI-generated tests", "have AI test the new/old systems side-by-side", "give AI one migrated module / flow as the example to follow"],
+             "🤖-generated tests", "have 🤖 test the new/old systems side-by-side", "give 🤖 one migrated module / flow as the example to follow"],
          "Requirements: unclear / ever-changing": ["/grill-me with PO ± DEV", "comment on a .md in a draft PR", "vibe-prototype together"],
          "Context switching": ["keep focus on critical sessions", "carefully dose your brain stamina",
-                               "separate \"fast\" from \"slow\" thinking timeframes"],
+                               "separate deep-thinking [pomodoros](https://en.wikipedia.org/wiki/Pomodoro_Technique) "
+                               "from fast-thinking multi-tasking",
+                               "send 🤖 on click-intensive quests to collect data and draft replies"],
          "CI: slow pipeline / flaky tests": [
              "give 🤖 a feedback loop (push, watch CI) and let it iterate to fix CVEs, Sonar, flaky tests, "
              "and speed up the build and tests"],
@@ -136,11 +139,17 @@ RENAMED_ITEMS = {"devex_pain": {
     "Code review: waiting or giving": "Code Review: waiting / performing",
     "Meetings: long / too many": "Meetings: too many / too long",
     "Other teams: waiting on them": "Blocked: by other teams",
-    "Process, bureaucracy": "Bureaucracy",
-    "Bureaucracy: processes": "Bureaucracy",
+    "Process, bureaucracy": "Bureaucracy: slow processes, lack of permissions…",
+    "Bureaucracy: processes": "Bureaucracy: slow processes, lack of permissions…",
+    "Bureaucracy": "Bureaucracy: slow processes, lack of permissions…",
     "Requirements: unclear / volatile": "Requirements: unclear / ever-changing",
     "Build: slow / local setup": "Build: slow / cumbersome",
 }}
+
+# Seeded ranking items folded into another (applied on restore, after RENAMED_ITEMS): its 🔥 move
+# to the item it joined — one per participant — and it disappears.
+# 2026-12-02: "Permissions" went into "Bureaucracy: slow processes, lack of permissions…" (Victor).
+MERGED_ITEMS = {"devex_pain": {"Permissions: lack of access": "Bureaucracy: slow processes, lack of permissions…"}}
 
 
 def valid_value(qid: str, value: int) -> bool:
@@ -516,6 +525,23 @@ class AiShareState:
                         if str(i).isdigit() and int(i) in ids and v == 1}  # a ▼ from before upvote-only is dropped
                 if kept:
                     self.votes.setdefault(str(qid), {})[str(pid)] = kept
+        self._merge_items()
+
+    def _merge_items(self) -> None:
+        for qid, merges in MERGED_ITEMS.items():
+            items = self.items.get(qid) or []
+            for old, new in merges.items():
+                source = next((it for it in items if it["by"] is None and it["text"] == old), None)
+                if source is None:
+                    continue
+                target = next((it for it in items if it["by"] is None and it["text"] == new), None)
+                if target is None:  # the item it joins was deleted: it takes its place
+                    source["text"] = new
+                    continue
+                for mine in (self.votes.get(qid) or {}).values():
+                    if mine.pop(source["id"], None):
+                        mine[target["id"]] = 1
+                self.items[qid] = items = [it for it in items if it is not source]
 
 
 aishare_state = AiShareState()

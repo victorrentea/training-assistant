@@ -171,7 +171,7 @@ class AiShareQuestion(BaseModel):
     future: int | None = None          # slider: from here on the curve is painted green
     future_link: AiShareLink | None = None  # slider: a link under the green slice's % label (the prophecy behind it)
     links: list[AiShareLink] | None = None  # turns each `text` inside the question text into a link
-    tips: dict[str, list[str]] | None = None  # ranking: item text → ideas to try, one 💡 line each, shown inside the item once 🔥'd
+    tips: dict[str, list[str]] | None = None  # ranking: item text → ideas to try, one 💡 line each ([text](https://…) = a link), shown inside the item once 🔥'd
 
 
 class AiShareRankedItem(BaseModel):

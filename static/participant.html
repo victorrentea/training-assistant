@@ -937,6 +937,7 @@ aside .nav-item{padding-top:.25rem;padding-bottom:.25rem}
 .aishare-rank-tip:empty { display: none; }
 .aishare-rank-idea { display: block; padding-left: 1.3em; text-indent: -1.3em; }
 .aishare-rank-idea + .aishare-rank-idea { margin-top: .15rem; }
+.aishare-rank-idea a { color: inherit; text-decoration: underline; }
 .aishare-rank-row.unvoted .aishare-rank-text { color: var(--color-on-surface-variant, #566166); }
 .aishare-rank-text b { font-weight: 800; }
 /* What a participant added, set apart from the presets. */
@@ -7061,7 +7062,9 @@ function _aiShareUpdateRanking(card, q, res) {
       ideas.forEach(function (idea) {  // one 💡 line per idea
         var line = document.createElement('span');
         line.className = 'aishare-rank-idea';
-        line.textContent = '💡 ' + idea;
+        // [text](https://…) is a link: opens its page, and does not 🔥 the row around it.
+        line.innerHTML = '💡 ' + _escHtml(idea).replace(/\[([^\]]+)\]\((https?:\/\/[^)\s"]+)\)/g,
+          '<a href="$2" target="_blank" rel="noopener" onclick="event.stopPropagation()">$1</a>');
         tipEl.appendChild(line);
       });
     }

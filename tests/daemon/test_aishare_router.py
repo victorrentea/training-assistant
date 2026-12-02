@@ -309,7 +309,7 @@ def _ranking(msg):
 def test_ranking_starts_from_the_presets_with_no_votes(client, sent):
     client.post("/api/cur/host/aishare/start")
     items = _result(_last(sent["broadcast"], "aishare_updated"), "devex_pain").items
-    assert items[0].text == "Code Review: waiting / performing" and len(items) == 11
+    assert items[0].text == "Code Review: waiting / performing" and len(items) == 10
     assert all(i.score is None for i in items)       # participants: no tallies before the reveal
 
 
@@ -318,7 +318,7 @@ def test_ranking_tallies_reach_participants_only_once_revealed(client, sent):
     assert _vote(client, "u1", 3, 1).status_code == 204       # Tech debt 🔥
     _vote(client, "u2", 3, 1)
     _vote(client, "u2", 2, 1)                                 # Bureaucracy 🔥
-    ranking = [("Tech debt: legacy code, lack of tests", 2), ("Bureaucracy", 1),
+    ranking = [("Tech debt: legacy code, lack of tests", 2), ("Bureaucracy: slow processes, lack of permissions…", 1),
                ("Code Review: waiting / performing", 0)]
     assert _ranking(_last(sent["host"], "aishare_host_update"))[:3] == ranking   # the host sees it live
     pax = _last(sent["broadcast"], "aishare_updated")
@@ -364,7 +364,7 @@ def test_added_item_gets_its_author_upvote_and_duplicates_fold(client, state, se
     resp = _add(client, "u1", "  Too many   Jira fields ")
     assert resp.status_code == 200
     new_id = resp.json()["id"]
-    assert new_id == 11
+    assert new_id == 10
     assert _add(client, "u2", "too many jira fields").json()["id"] == new_id
     assert _add(client, "u2", "CONTEXT SWITCHING").json()["id"] == 5      # same as a preset
     assert _ranking(_last(sent["host"], "aishare_host_update"))[:2] == [("Too many Jira fields", 2), ("Context switching", 1)]
@@ -399,7 +399,7 @@ def test_ranking_snapshot_round_trips():
     restored = AiShareState()
     restored.restore(s.snapshot())
     assert restored.snapshot() == s.snapshot()
-    assert restored.votes_of("u1") == {"devex_pain": {"11": 1}}
+    assert restored.votes_of("u1") == {"devex_pain": {"10": 1}}
 
 
 def test_restore_drops_downvotes_from_before_upvote_only():
@@ -430,7 +430,7 @@ def test_restore_renames_reworded_presets_but_keeps_their_votes():
 def test_restore_of_an_older_active_snapshot_seeds_the_ranking():
     s = AiShareState()
     s.restore({"active": True, "answers": {"ai_generated": {"u1": 40}}})
-    assert len(s.ranked("devex_pain")) == 11
+    assert len(s.ranked("devex_pain")) == 10
 
 
 def test_restore_merges_no_and_i_dont_know_answers():
@@ -583,4 +583,16 @@ def test_restore_drops_a_spread_without_its_answer():
 def test_every_ranking_tip_names_a_preset_item():
     q = QUESTIONS_BY_ID["devex_pain"]
     assert set(q["tips"]) <= set(q["options"])
-    assert "Permissions: lack of access" not in q["tips"]
+    assert "Permissions: lack of access" not in q["options"]
+
+
+def test_restore_folds_permissions_into_bureaucracy_keeping_one_fire_each():
+    s = AiShareState()
+    s.restore({"active": True,
+               "items": {"devex_pain": [{"id": 2, "text": "Bureaucracy", "by": None},
+                                        {"id": 6, "text": "Permissions: lack of access", "by": None},
+                                        {"id": 9, "text": "Permissions: lack of access", "by": "u9"}]},
+               "votes": {"devex_pain": {"u1": {"6": 1}, "u2": {"2": 1, "6": 1}, "u3": {"9": 1}}}})
+    assert [(it["id"], it["text"]) for it in s.items["devex_pain"]] == [
+        (2, "Bureaucracy: slow processes, lack of permissions…"), (9, "Permissions: lack of access")]
+    assert s.votes["devex_pain"] == {"u1": {2: 1}, "u2": {2: 1}, "u3": {9: 1}}
