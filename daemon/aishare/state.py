@@ -93,8 +93,8 @@ QUESTIONS: list[dict] = [
              "🤖-generated tests", "have 🤖 test the new/old systems side-by-side", "give 🤖 one migrated module / flow as the example to follow"],
          "Requirements: unclear / ever-changing": ["/grill-me with PO ± DEV", "comment on a .md in a draft PR", "vibe-prototype together"],
          "Context switching": ["keep focus on critical sessions", "carefully dose your brain stamina",
-                               "separate deep-thinking [pomodoros](https://en.wikipedia.org/wiki/Pomodoro_Technique) "
-                               "from fast-thinking multi-tasking",
+                               "separate deep-thinking from quick multi-tasking timeframes",
+                               "[pomodoro technique](https://en.wikipedia.org/wiki/Pomodoro_Technique)",
                                "send 🤖 on click-intensive quests to collect data and draft replies"],
          "CI: slow pipeline / flaky tests": [
              "give 🤖 a feedback loop (push, watch CI) and let it iterate to fix CVEs, Sonar, flaky tests, "
