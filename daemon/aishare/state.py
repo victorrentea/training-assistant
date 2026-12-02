@@ -101,7 +101,7 @@ QUESTIONS: list[dict] = [
              "and speed up the build and tests"],
          "Blocked: by other teams": ["open them PRs", "stub them…"],
          "Documentation: missing or obsolete": ["🤖 generates docs by example or from the previous one"],
-         "Tokens: not enough": ["we'll debate, build a business case on ROI"],
+         "Tokens: not enough": ["build a business case", "search \"Token ROI\" in the slides"],
      }},
     # Rarely a yes in practice: asked last, so it does not slow the warm-up.
     {"id": "knowledge_base", "kind": "choice",
