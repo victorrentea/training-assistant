@@ -20,7 +20,7 @@ jobs:
         run: |
           pip install fastapi "uvicorn[standard]" websockets python-multipart httpx \
                       pytest pytest-anyio requests pytest-playwright anthropic \
-                      prometheus-fastapi-instrumentator
+                      prometheus-fastapi-instrumentator pypdf
 
       - name: Unit tests
         run: pytest tests/unit/ tests/core/ tests/openapi/ tests/features/slides/test_router.py -v

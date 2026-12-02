@@ -16,14 +16,14 @@ from pathlib import Path
 from daemon import log
 from daemon.materials.offline_site import DRIVE_ZIP, SITE_DIR, OfflineDeck
 from daemon.materials.viewed_decks import ZipDeck, select_viewed_decks
-from daemon.slides import seen_slides
-from daemon.slides.seen_slides import is_seen_slug
 from daemon.materials.zip_builder import (
     ZipTooLargeError,
     build_session_zip,
     session_zip_filename,
 )
 from daemon.misc.state import misc_state
+from daemon.slides import seen_slides
+from daemon.slides.seen_slides import is_seen_slug
 
 _UPLOAD_PATH = "/api/materials/zip/upload"
 _TIMEOUT_S = 30

@@ -134,7 +134,7 @@ def build_site(
     }
     # "</script" cannot occur in a .js file's own text, but U+2028/9 end a JS line.
     payload = json.dumps(data, ensure_ascii=False).replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
-    files[_DATA_FILE] = f"{_DATA_PREFIX}{payload}\n".encode("utf-8")
+    files[_DATA_FILE] = f"{_DATA_PREFIX}{payload}\n".encode()
     files["offline.js"] = (_OFFLINE_DIR / "shim.js").read_bytes()
     files["offline.css"] = (_OFFLINE_DIR / "offline.css").read_bytes()
 
