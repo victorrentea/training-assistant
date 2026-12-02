@@ -204,7 +204,7 @@ body{visibility:hidden}
 .slides-nav-blink::after,.summary-nav-blink::after,.wiki-nav-blink::after{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;background-color:var(--color-primary-container,#dfe0ff);pointer-events:none;will-change:opacity;animation:slides-nav-pulse 1.2s steps(1,end) infinite}
 .nav-item{color:var(--color-on-surface-variant,#5e6b70);font-weight:600}
 /* Tighter than py-2: the menu keeps growing (Wiki), and on a laptop screen it crowded the sidebar. */
-aside .nav-item{padding-top:.375rem;padding-bottom:.375rem}
+aside .nav-item{padding-top:.25rem;padding-bottom:.25rem}
 .nav-item:hover{color:var(--color-on-surface,#161d1f);background-color:var(--color-surface-container-high,#dde3e5)}
 .nav-active{background-color:var(--color-primary-container,#dfe0ff)!important;color:var(--color-on-primary-container,#3747ac)!important;font-weight:600}
 .nav-active:hover{background-color:var(--color-primary-container,#dfe0ff)!important;color:var(--color-on-primary-container,#3747ac)!important}
@@ -271,9 +271,20 @@ aside .nav-item{padding-top:.375rem;padding-bottom:.375rem}
   display: flex; flex-direction: column-reverse; align-items: center;
   gap: .25rem; padding: .3rem; border-radius: 9999px;
 }
-.emoji-stack .emoji-stack-btn { -webkit-user-select: none; user-select: none; transition: transform .1s ease, background-color .1s ease; }
+.emoji-stack .emoji-stack-btn { -webkit-user-select: none; user-select: none; transition: transform .1s ease, filter .1s ease; }
 /* Touch: the emoji under the sliding finger grows, like an accent picker. */
-.emoji-stack .emoji-stack-btn.is-target { transform: scale(1.35); background: var(--color-surface-container); }
+.emoji-stack .emoji-stack-btn.is-target { transform: scale(1.35); }
+/* Hover (and the finger's target): an outline that follows the emoji's own shape, not a box behind it (Victor, 2026-12-02). */
+:root { --emoji-outline: #2a3439; } :where(html.dark) { --emoji-outline: #fff; }
+@media (hover: hover) { .emoji-btn:hover { filter: drop-shadow(1.5px 0 0 var(--emoji-outline)) drop-shadow(-1.5px 0 0 var(--emoji-outline)) drop-shadow(0 1.5px 0 var(--emoji-outline)) drop-shadow(0 -1.5px 0 var(--emoji-outline)); } }
+.emoji-stack .emoji-stack-btn.is-target { filter: drop-shadow(1.5px 0 0 var(--emoji-outline)) drop-shadow(-1.5px 0 0 var(--emoji-outline)) drop-shadow(0 1.5px 0 var(--emoji-outline)) drop-shadow(0 -1.5px 0 var(--emoji-outline)); }
+/* In the sidebar: as wide as the menu, every button an equal share of it. */
+#side-emoji-slot:empty { display: none; }
+#side-emoji-slot { padding: .15rem 0 .35rem; }
+#side-emoji-slot #emoji-main-bar { width: 100%; justify-content: space-between; gap: 0; padding: .15rem; box-shadow: none; }
+#side-emoji-slot #emoji-main-bar > button, #side-emoji-slot #emoji-main-bar > .emoji-group { flex: 1 1 0; min-width: 0; display: flex; justify-content: center; }
+#side-emoji-slot #emoji-main-bar > button, #side-emoji-slot #emoji-main-bar .emoji-group > button { width: 100%; height: 2.6rem; font-size: 1.4rem; }
+#side-emoji-slot #emoji-tv-sep { margin: 0 .1rem; }
         /* ── Summary download control ─────────────────────────────
            Collapsed to a PDF download icon; on hover the pill expands
            leftward to reveal the .md button and the .pdf label.
@@ -1495,6 +1506,8 @@ aside .nav-item{padding-top:.375rem;padding-bottom:.375rem}
   <span class="fx-glyph material-symbols-outlined">notifications</span>
   <span id="fx-fire-label" class="text-base flex-1">Ring</span>
 </button>
+<!-- Wide screens: the emoji bar lives here, above the name (Victor, 2026-12-02); phones keep it floating bottom-right. -->
+<div id="side-emoji-slot"></div>
 <hr class="-mx-4 border-outline-variant"/>
 <div id="profile-card" class="nav-item rounded-full px-2 py-2 flex items-center gap-3 transition-all cursor-pointer group" style="margin-bottom:0.5rem">
   <span id="display-name" class="text-base flex-1 cursor-pointer" data-tip="Click to edit name" style="display:none"><span id="dup-name-prefix" data-tip="Duplicate name">⚠️</span><span class="display-name-text"></span><span class="material-symbols-outlined text-sm opacity-0 group-hover:opacity-60 transition-opacity ml-1" style="font-size:14px;vertical-align:middle">edit</span></span>
@@ -4255,7 +4268,7 @@ function downloadTopic(url, name) {
   a.remove();
 }
 // Shared reaction-button styling — one look for the bar, the stacks and the bell.
-var EMOJI_BTN_CLASS = 'w-[3.25rem] h-[3.25rem] flex items-center justify-center hover:bg-surface-container rounded-full text-[1.625rem] transition-transform hover:scale-110';
+var EMOJI_BTN_CLASS = 'emoji-btn w-[3.25rem] h-[3.25rem] flex items-center justify-center rounded-full text-[1.625rem] transition-transform hover:scale-110';
 // Reaction buttons use the shared tooltip component (static/tooltip.js);
 // this only sets the attribute it reads, plus an aria-label for a11y.
 function applyEmojiTip(btn, text) {
@@ -4306,6 +4319,17 @@ function _emojiStackHit(rects, x, y) {
 // Build the reaction bar from the daemon's emoji catalog (the single source of
 // truth — there is deliberately no hardcoded emoji list here). Runs once; the
 // catalog is static for the life of the page.
+// Wide screens (the sidebar is always there): the emoji bar sits in the menu, above the name, so it
+// covers no content (Victor, 2026-12-02). Phones (the menu is a drawer): it floats bottom-right as before.
+var _wideEmojiQuery = window.matchMedia('(min-width: 900px)');
+function _placeEmojiBar() {
+  var bar = document.getElementById('emoji-main-bar');
+  var home = _wideEmojiQuery.matches ? document.getElementById('side-emoji-slot') : document.getElementById('floating-reactions');
+  if (bar && home && bar.parentNode !== home) home.insertBefore(bar, home.firstChild);
+}
+_placeEmojiBar();
+if (_wideEmojiQuery.addEventListener) _wideEmojiQuery.addEventListener('change', _placeEmojiBar);
+
 function renderEmojiBar(catalog) {
   if (window._emojiBarRendered || !Array.isArray(catalog) || !catalog.length) return;
   window._emojiBarRendered = true;
