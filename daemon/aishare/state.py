@@ -89,7 +89,7 @@ QUESTIONS: list[dict] = [
              "after: push the AI-generated summary on git"],
          "Bureaucracy": ["AI drafts emails against the corporate friction"],
          "Tech debt: legacy code, lack of tests": [
-             "AI-generated tests", "AI QA comparative testing", "show a legacy migration for AI to replicate…"],
+             "AI-generated tests", "have AI test the new/old systems side-by-side", "show a legacy migration for AI to replicate…"],
          "Requirements: unclear / ever-changing": ["/grill-me with PO ± DEV", "comment on a .md in a draft PR", "vibe-prototype together"],
          "Context switching": ["keep focus on critical sessions", "carefully dose your brain stamina",
                                "separate \"fast\" from \"slow\" thinking timeframes"],
