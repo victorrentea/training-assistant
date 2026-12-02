@@ -86,7 +86,7 @@ QUESTIONS: list[dict] = [
          "Meetings: too many / too long": [
              "before: email recipient-personalized AI-generated teaser bullets",
              "during: keep it short (<45 min), vibe-code a prototype or an animated diagram together",
-             "after: push the AI-generated call summary into the knowledge base / git"],
+             "after: push the AI-generated summary on git"],
          "Bureaucracy": ["AI-drafted emails to fight the corporate friction"],
          "Tech debt: legacy code, lack of tests": [
              "AI-generated tests", "AI QA comparative testing", "show a legacy migration for AI to replicate…"],
