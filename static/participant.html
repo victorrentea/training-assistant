@@ -1898,10 +1898,7 @@ aside .nav-item{padding-top:.375rem;padding-bottom:.375rem}
             align-items:center;gap:.5rem;padding:.5rem .9rem;border-radius:999px;
             font-weight:600;font-size:.85rem;color:var(--color-on-primary,#fff);background:var(--color-primary,#4555ba);
             box-shadow:0 6px 18px rgba(0,0,0,.28);user-select:none;max-width:min(88vw,22rem)">
-  <span id="attention-permission-icon" style="position:relative;line-height:1">🔔<span id="attention-permission-check"
-        style="display:none;position:absolute;right:-.45rem;bottom:-.3rem;width:.95rem;height:.95rem;border-radius:50%;
-               background:#1e8e3e;color:#fff;font-size:.65rem;font-weight:700;line-height:.95rem;text-align:center;
-               box-shadow:0 0 0 2px var(--color-surface,#fff)">✓</span></span>
+  <span id="attention-permission-icon" style="line-height:1">🔔</span>
   <span id="attention-permission-text">Enable notifications</span>
 </div>
 <!-- Attention: notification sound. Unlocked (play+pause) during the permission
@@ -3648,21 +3645,13 @@ function _updateAttentionPermissionBar() {
   var bar = document.getElementById('attention-permission-bar');
   if (!bar || bar.style.display === 'none') return;
   var icon = document.getElementById('attention-permission-icon');
-  var check = document.getElementById('attention-permission-check');
   var text = document.getElementById('attention-permission-text');
   var perm = _notificationPermission();
-  // Granted is a settled state, not a call to action: shrink to a bare bell
-  // with a green check so it stops covering the sidebar.
-  var granted = perm === 'granted';
-  icon.firstChild.nodeValue = perm === 'denied' ? '🔕' : '🔔';
-  check.style.display = granted ? 'block' : 'none';
-  text.style.display = granted ? 'none' : '';
-  bar.title = granted ? 'Notifications on' : '';
-  bar.style.padding = granted ? '.55rem .65rem' : '.5rem .9rem';
-  if (granted) {
-    text.textContent = 'Notifications on';
-    bar.style.background = 'var(--color-surface-container-high,#e1e9ee)'; bar.style.opacity = '0.85';
-  } else if (perm === 'denied') {
+  // Granted is a settled state, not a call to action: the pill goes away — the 🔔 in the
+  // emoji bar is the only bell left (Victor, 2026-12-02).
+  if (perm === 'granted') { bar.style.display = 'none'; return; }
+  icon.textContent = perm === 'denied' ? '🔕' : '🔔';
+  if (perm === 'denied') {
     text.textContent = 'Notifications blocked — enable in browser settings';
     bar.style.background = '#b3261e'; bar.style.opacity = '1';
   } else {
