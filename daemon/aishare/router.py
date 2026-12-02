@@ -17,6 +17,7 @@ from daemon.aishare.state import (
     MAX_ITEM_LEN,
     MAX_OTHER_LEN,
     MAX_OTHERS_PER_PARTICIPANT,
+    MAX_SPREAD,
     QUESTIONS,
     aishare_state,
     valid_value,
@@ -61,6 +62,9 @@ class AiShareValueRequest(BaseModel):
                     'replacing the previous ones; null keeps them. On a multi, any value ticks "Other" too')
     hearts: int = Field(default=0, ge=0,
                         description="multi: bitmask of the ❤️ favourite options, among the ticked ones (0 = none)")
+    spread: int | None = Field(default=None, ge=0, le=MAX_SPREAD,
+                               description="slider: answer a range, value ± spread (clipped to 0..100); "
+                                           "0 = a single value again; null keeps the previous one")
 
 
 class AiShareItemRequest(BaseModel):
@@ -199,7 +203,8 @@ async def set_aishare_value(request: Request, body: AiShareValueRequest):
         return JSONResponse({"error": "Missing X-Participant-ID"}, status_code=400)
     if not valid_value(body.question, body.value):
         return JSONResponse({"error": "Unknown question or value out of range"}, status_code=422)
-    if not aishare_state.set_value(pid, body.question, body.value, body.other, body.hearts, body.others):
+    if not aishare_state.set_value(pid, body.question, body.value, body.other, body.hearts, body.others,
+                                   body.spread):
         return JSONResponse({"error": "AI share not active"}, status_code=409)
     await _push_state()
     return Response(status_code=204)

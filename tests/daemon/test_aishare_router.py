@@ -514,3 +514,73 @@ def test_restore_ticks_the_heading_for_answers_given_before_it_existed():
     s = AiShareState()
     s.restore({"active": True, "options_version": 3, "answers": {"harness_work": {"u1": 0b000110, "u2": 0b100000}}})
     assert s.answers["harness_work"] == {"u1": 0b1000110, "u2": 0b100000}
+
+
+def _answer_range(client, pid, value, spread, question="review"):
+    body = {"question": question, "value": value}
+    if spread is not None:
+        body["spread"] = spread
+    return client.post("/api/participant/aishare/value", json=body, headers={"X-Participant-ID": pid})
+
+
+def test_a_slider_answer_may_be_a_range_centred_on_the_value(client, state, sent):
+    client.post("/api/cur/host/aishare/start")
+    assert _answer_range(client, "u1", 30, 10).status_code == 204
+    assert _answer_range(client, "u2", 95, 20).status_code == 204  # clipped at 100
+    assert _answer_range(client, "u3", 50, None).status_code == 204
+    host = _last(sent["host"], "aishare_host_update")
+    assert _result(host, "review").values == [30, 50, 95]
+    assert _result(host, "review").spans == [[20, 40], [50, 50], [75, 100]]
+    assert state.spreads_of("u1") == {"review": 10}
+
+
+def test_moving_the_value_keeps_the_range_and_zero_drops_it(client, state):
+    client.post("/api/cur/host/aishare/start")
+    _answer_range(client, "u1", 30, 10)
+    _answer_range(client, "u1", 60, None)
+    assert state.spans("review") == [[50, 70]]
+    _answer_range(client, "u1", 60, 0)
+    assert state.spans("review") == [[60, 60]]
+    assert state.spreads_of("u1") == {}
+
+
+def test_spans_hidden_from_participants_until_revealed(client, sent):
+    client.post("/api/cur/host/aishare/start")
+    _answer_range(client, "u1", 30, 10)
+    assert _result(_last(sent["broadcast"], "aishare_updated"), "review").spans is None
+    client.post("/api/cur/host/aishare/reveal", json={"revealed": True})
+    assert _result(_last(sent["broadcast"], "aishare_updated"), "review").spans == [[20, 40]]
+
+
+def test_spread_out_of_range_rejected(client):
+    client.post("/api/cur/host/aishare/start")
+    assert _answer_range(client, "u1", 30, 51).status_code == 422
+    assert _answer_range(client, "u1", 30, -1).status_code == 422
+
+
+def test_spread_ignored_on_a_choice(client, state):
+    client.post("/api/cur/host/aishare/start")
+    _answer_range(client, "u1", 0, 10, question="mcp")
+    assert state.spreads == {}
+
+
+def test_spreads_snapshot_round_trips_and_clear_drops_them(client, state):
+    client.post("/api/cur/host/aishare/start")
+    _answer_range(client, "u1", 30, 10)
+    again = AiShareState()
+    again.restore(state.snapshot())
+    assert again.spans("review") == [[20, 40]]
+    client.post("/api/cur/host/aishare/clear")
+    assert state.spreads == {}
+
+
+def test_restore_drops_a_spread_without_its_answer():
+    s = AiShareState()
+    s.restore({"active": True, "answers": {"review": {"u1": 30}}, "spreads": {"review": {"u1": 10, "ghost": 5}}})
+    assert s.spreads == {"review": {"u1": 10}}
+
+
+def test_every_ranking_tip_names_a_preset_item():
+    q = QUESTIONS_BY_ID["devex_pain"]
+    assert set(q["tips"]) <= set(q["options"])
+    assert "Permissions: lack of access" not in q["tips"]

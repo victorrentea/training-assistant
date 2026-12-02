@@ -2707,7 +2707,7 @@ function _renderEngagementPopover() {
           `</div>`).join('');
       } else if (q.kind === 'slider') {
         AiShareChart.render({ plot: block.querySelector('.aishare-plot') }, res.values || [],
-          { axis: true, inset: 11, id: 'host-' + q.id, label: q.text, future: q.future, futureLink: q.future_link, height: plotH });
+          { axis: true, spans: res.spans, inset: 11, id: 'host-' + q.id, label: q.text, future: q.future, futureLink: q.future_link, height: plotH });
       } else {
         let counts = res.counts || [];
         if (q.host_options) {

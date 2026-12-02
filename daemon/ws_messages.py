@@ -171,6 +171,7 @@ class AiShareQuestion(BaseModel):
     future: int | None = None          # slider: from here on the curve is painted green
     future_link: AiShareLink | None = None  # slider: a link under the green slice's % label (the prophecy behind it)
     links: list[AiShareLink] | None = None  # turns each `text` inside the question text into a link
+    tips: dict[str, str] | None = None  # ranking: item text → ideas to try, shown inside the item once 🔥'd
 
 
 class AiShareRankedItem(BaseModel):
@@ -192,6 +193,7 @@ class AiShareResult(BaseModel):
     id: str
     count: int = 0
     values: list[int] | None = None    # slider: every answer 0..100, sorted
+    spans: list[list[int]] | None = None  # slider: every answer as [low, high], sorted; [v, v] for a single value
     counts: list[int] | None = None    # choice/multi: answers per option
     hearts: list[int] | None = None    # multi: ❤️ favourites per option
     others: list[str] | None = None    # choice/multi, host only: every value ticked under the "other" option, once per participant

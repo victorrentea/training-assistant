@@ -2505,6 +2505,12 @@ components:
           type: object
           title: My Votes
           default: {}
+        my_spreads:
+          additionalProperties:
+            type: integer
+          type: object
+          title: My Spreads
+          default: {}
       type: object
       required:
       - active
@@ -2610,6 +2616,13 @@ components:
             type: array
           - type: 'null'
           title: Links
+        tips:
+          anyOf:
+          - additionalProperties:
+              type: string
+            type: object
+          - type: 'null'
+          title: Tips
       type: object
       required:
       - id
@@ -2656,6 +2669,15 @@ components:
             type: array
           - type: 'null'
           title: Values
+        spans:
+          anyOf:
+          - items:
+              items:
+                type: integer
+              type: array
+            type: array
+          - type: 'null'
+          title: Spans
         counts:
           anyOf:
           - items:
@@ -2735,6 +2757,15 @@ components:
           description: 'multi: bitmask of the ❤️ favourite options, among the ticked
             ones (0 = none)'
           default: 0
+        spread:
+          anyOf:
+          - type: integer
+            maximum: 50.0
+            minimum: 0.0
+          - type: 'null'
+          title: Spread
+          description: 'slider: answer a range, value ± spread (clipped to 0..100);
+            0 = a single value again; null keeps the previous one'
       type: object
       required:
       - value

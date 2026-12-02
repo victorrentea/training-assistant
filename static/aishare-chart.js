@@ -4,6 +4,8 @@
  *   parts.plot   element the bell curve is drawn in
  *   values       [int]  0 … 100 — anonymous answers, no names
  *   opts.me      the viewing participant's own value: the dot holding it is highlighted
+ *   opts.spans   (optional) every answer as [low, high] — one given as a range spreads its
+ *                weight evenly over it in the curve; [v, v] is a single value. Absent: values.
  *   opts.inset   px from each edge of the plot to x=0 / x=100 — on the
  *                participant page this is the slider thumb radius, so the
  *                curve sits exactly over the slider that acts as its axis
@@ -41,10 +43,13 @@
     return n;
   }
 
-  function density(values) {
+  function density(values, spans) {
     var ys = new Array(GRID).fill(0);
     var n = values.length;
     if (!n) return ys;
+    // Each answer is a set of points sharing its weight: a range is every whole % in it.
+    var points = (spans && spans.length === n ? spans : values.map(function (v) { return [v, v]; }))
+      .map(function (s) { var p = []; for (var c = s[0]; c <= s[1]; c++) p.push(c); return p; });
     var mean = values.reduce(function (a, b) { return a + b; }, 0) / n;
     var sd = Math.sqrt(values.reduce(function (a, v) { return a + (v - mean) * (v - mean); }, 0) / n);
     // Silverman's rule, clamped: floored so one or two answers still make a
@@ -53,10 +58,13 @@
     for (var i = 0; i < GRID; i++) {
       var s = 0;
       for (var j = 0; j < n; j++) {
-        // Reflect around both ends so the mass stays inside 0..100.
-        [values[j], -values[j], 200 - values[j]].forEach(function (c) {
-          var z = (i - c) / h;
-          s += Math.exp(-0.5 * z * z);
+        var w = 1 / points[j].length;
+        points[j].forEach(function (p) {
+          // Reflect around both ends so the mass stays inside 0..100.
+          [p, -p, 200 - p].forEach(function (c) {
+            var z = (i - c) / h;
+            s += w * Math.exp(-0.5 * z * z);
+          });
         });
       }
       ys[i] = s / (n * h * Math.sqrt(2 * Math.PI));
@@ -94,7 +102,7 @@
     var y0 = H;                    // baseline = bottom edge of the plot = the axis
     var first = !st.ys;
 
-    var target = density(values);
+    var target = density(values, opts.spans);
     var peak = Math.max.apply(null, target.concat([1e-9]));
     // Scale against a floor so a lone answer is a bump, not a spike.
     var scale = (plotH * 0.9) / Math.max(peak, 0.012);

@@ -213,7 +213,7 @@ aside .nav-item{padding-top:.375rem;padding-bottom:.375rem}
 <script>document.fonts.ready.then(function(){var s=function(){document.body.style.visibility='visible'};if(document.body)s();else document.addEventListener('DOMContentLoaded',s)})</script>
 <script src="/static/emoji-float.js"></script>
 <script defer src="/static/idle-animations.js?v=f39631da"></script>
-<script src="/static/aishare-chart.js?v=b6444f5b"></script>
+<script src="/static/aishare-chart.js?v=727c25a9"></script>
 <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mammoth@1/mammoth.browser.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/marked@9/marked.min.js"></script>
@@ -900,7 +900,13 @@ aside .nav-item{padding-top:.375rem;padding-bottom:.375rem}
 @keyframes aishare-burn-sway { from { transform: translate(0, 4px); } to { transform: translate(60px, 0); } }
 @keyframes aishare-burn-flicker { 0%, 100% { opacity: calc(.9 * var(--burn)); } 40% { opacity: calc(.65 * var(--burn)); } 70% { opacity: var(--burn); } }
 @media (prefers-reduced-motion: reduce) { .aishare-rank-row.burning::before, .aishare-rank-row.mine::before { animation: none; } }
-.aishare-rank-text { position: relative; z-index: 2; flex: 1; min-width: 0; overflow-wrap: break-word; transition: color .3s; }
+.aishare-rank-body { position: relative; z-index: 2; flex: 1; min-width: 0; display: flex; flex-direction: column; }
+/* The item's title never wraps (Victor, 2026-12-02): too long for the box, it ends in "…" and its tooltip says it whole. */
+.aishare-rank-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color .3s; }
+/* Once 🔥'd: ideas to try, in small type, under the title. */
+.aishare-rank-tip { margin-top: .2rem; font-size: .78rem; line-height: 1.35; color: var(--color-on-surface-variant, #566166); }
+:where(html.dark) .aishare-rank-tip { color: #c3ccd1; }
+.aishare-rank-tip:empty { display: none; }
 .aishare-rank-row.unvoted .aishare-rank-text { color: var(--color-on-surface-variant, #566166); }
 .aishare-rank-text b { font-weight: 800; }
 /* What a participant added, set apart from the presets. */
@@ -1039,8 +1045,18 @@ aside .nav-item{padding-top:.375rem;padding-bottom:.375rem}
 .aishare-plot { height: 0; overflow: hidden; transition: height .7s cubic-bezier(.2,.8,.2,1); }
 /* Slider = the chart's x axis: fixed 22px thumb, so x=0/100 sit 11px in from each edge. */
 .aishare-slider { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 22px; margin: 0; background: transparent; cursor: pointer; }
-.aishare-slider::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: var(--color-outline-variant, #a9b4b9); }
-.aishare-slider::-moz-range-track { height: 6px; border-radius: 3px; background: var(--color-outline-variant, #a9b4b9); }
+/* A range answer (--lo … --hi, fractions) paints that stretch of the track; x of v = 11px + (100% - 22px)·v, as for the thumb. */
+.aishare-slider { --lo: 0; --hi: 0; --track: var(--color-outline-variant, #a9b4b9); --band: var(--aishare-me); }
+.aishare-slider::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(to right, var(--track) calc(11px + (100% - 22px) * var(--lo)), var(--band) 0, var(--band) calc(11px + (100% - 22px) * var(--hi)), var(--track) 0); }
+.aishare-slider::-moz-range-track { height: 6px; border-radius: 3px; background: linear-gradient(to right, var(--track) calc(11px + (100% - 22px) * var(--lo)), var(--band) 0, var(--band) calc(11px + (100% - 22px) * var(--hi)), var(--track) 0); }
+/* Once answered, a press away from the thumb sets the range instead of moving it: the page handles the pointer. */
+.aishare-track { touch-action: pan-y; }
+.aishare-track.answered { cursor: pointer; }
+.aishare-track.answered .aishare-slider { pointer-events: none; }
+.aishare-range-hint { margin-top: .45rem; text-align: center; font-size: .8rem; color: var(--color-on-surface-variant, #566166); }
+.aishare-range-hint:empty { display: none; }
+.aishare-range-clear { margin-left: .35rem; padding: 0 .3rem; border: 0; border-radius: 4px; background: none; color: inherit; font: inherit; font-size: .85rem; opacity: .7; cursor: pointer; vertical-align: middle; }
+.aishare-range-clear:hover { opacity: 1; background: color-mix(in srgb, currentColor 15%, transparent); }
 .aishare-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; margin-top: -8px; border-radius: 50%; background: var(--aishare-me); border: 3px solid var(--aishare-bg); box-shadow: 0 1px 4px rgba(0,0,0,.3); }
 .aishare-slider::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: var(--aishare-me); border: 3px solid var(--aishare-bg); box-shadow: 0 1px 4px rgba(0,0,0,.3); }
 .aishare-slider.untouched::-webkit-slider-thumb { background: var(--color-outline, #6e797e); }
@@ -6394,13 +6410,14 @@ function _updateActivityNavLabel() {
 // Questions come from the daemon; each next one appears once the previous one
 // is answered (all of them once the host reveals the answers). Anonymous: the
 // broadcasts carry counts/values only; own answers arrive with /state.
-var _aiShare = { active: false, revealed: false, revealedQs: {}, questions: [], results: {}, my: {}, live: {}, myOther: {}, myHearts: {}, myVotes: {}, hold: {} };
+var _aiShare = { active: false, revealed: false, revealedQs: {}, questions: [], results: {}, my: {}, live: {}, myOther: {}, myHearts: {}, myVotes: {}, mySpread: {}, hold: {} };
 // my: committed answers — a slider counts once released; they unlock the next question.
 //     A multi's answer is the bitmask of its ticked options.
 // live: a slider's value while it is being dragged.
 // myHearts: bitmask of a multi's ❤️ options, always among the ticked ones.
 // myOther: the values ticked under a question's "Other" — chips anyone may tick (typed by them or by others).
 // myVotes: a ranking's votes, item id → 1 (🔥); any vote counts as answered.
+// mySpread: a slider answered as a range, value ± spread (optional, given after the value).
 // hold: a multi just ticked for the first time keeps the next question back until then (a timestamp),
 //       so the ♡ hearts get their moment first.
 var _aiShareSendTimers = {};
@@ -6418,7 +6435,8 @@ function _applyAiShareState(msg) {
   if (msg.my_others !== undefined) _aiShare.myOther = Object.assign({}, msg.my_others || {});
   if (msg.my_hearts !== undefined) _aiShare.myHearts = Object.assign({}, msg.my_hearts || {});
   if (msg.my_votes !== undefined) _aiShare.myVotes = Object.assign({}, msg.my_votes || {});
-  if (!_aiShare.active) { _aiShare.my = {}; _aiShare.live = {}; _aiShare.myOther = {}; _aiShare.myHearts = {}; _aiShare.myVotes = {}; _aiShare.hold = {}; _aiShareSetSkipped({}); }
+  if (msg.my_spreads !== undefined) _aiShare.mySpread = Object.assign({}, msg.my_spreads || {});
+  if (!_aiShare.active) { _aiShare.my = {}; _aiShare.live = {}; _aiShare.myOther = {}; _aiShare.myHearts = {}; _aiShare.myVotes = {}; _aiShare.mySpread = {}; _aiShare.hold = {}; _aiShareSetSkipped({}); }
   _renderActivityAiShare();
 }
 
@@ -6557,11 +6575,13 @@ function _aiShareBuildCard(q) {
         '<span class="aishare-end-r">' + _escHtml(q.high || '100%') + '</span></div>' +
       '<div class="aishare-plot"></div>' +
       '<div class="aishare-thumb"><span class="aishare-thumb-val"></span></div>' +
-      '<input id="aishare-slider-' + q.id + '" class="aishare-slider untouched" type="range" min="0" max="100" step="1" value="50" aria-label="' + _escHtml(q.text.replace(/\*\*/g, '')) + '" />';
+      '<div class="aishare-track"><input id="aishare-slider-' + q.id + '" class="aishare-slider untouched" type="range" min="0" max="100" step="1" value="50" aria-label="' + _escHtml(q.text.replace(/\*\*/g, '')) + '" /></div>' +
+      '<div class="aishare-range-hint"></div>';
     var slider = card.querySelector('input');
     card.querySelector('.aishare-skip').addEventListener('click', function () { _onAiShareSkip(q.id); });
     slider.addEventListener('input', function () { _onAiShareInput(q.id, slider.value); });
     slider.addEventListener('change', function () { _onAiShareInput(q.id, slider.value, true); });
+    _aiShareRangeDrag(card, q, slider);
   } else if (q.kind === 'ranking') {
     card.innerHTML = head + '<div class="aishare-rank"></div>' +
       '<div class="aishare-rank-add"><input type="text" maxlength="60" placeholder="Something else? Add it…" autocomplete="off" />' +
@@ -6696,11 +6716,94 @@ function _aiShareBuildCard(q) {
 function _aiShareThumbLabel(card, value) {
   var el = card.querySelector('.aishare-thumb-val');
   var hint = value === null;
+  var span = hint || value === '' ? null : _aiShareSpan(value, _aiShare.mySpread[card.dataset.q]);
   el.classList.toggle('hint', hint);
-  el.textContent = hint ? 'Drag the slider to answer' : value === '' ? '' : value + '%';
+  el.textContent = hint ? 'Drag the slider to answer' : value === '' ? '' : span ? span[0] + '…' + span[1] + '%' : value + '%';
+  if (span) {
+    // ✕ goes back to a single value.
+    var clear = document.createElement('button');
+    clear.type = 'button';
+    clear.className = 'aishare-range-clear';
+    clear.textContent = '✕';
+    clear.dataset.tip = 'Back to a single value';
+    clear.setAttribute('aria-label', clear.dataset.tip);
+    clear.addEventListener('click', function () { _onAiShareSpread(card.dataset.q, 0, true); });
+    el.appendChild(clear);
+  }
+  _aiShareShowSpan(card, span);
   var v = hint || value === '' ? 50 : value;
   el.style.left = 'calc(11px + (100% - 22px) * ' + v / 100 + ')';
   el.style.transform = 'translateX(' + -(25 + v / 2) + '%)';  // centred mid-range, leaning inward near the ends
+}
+
+// A slider answer as [low, high] — value ± spread, clipped to 0..100 — or null when it is a single value.
+function _aiShareSpan(value, spread) {
+  return spread > 0 ? [Math.max(0, value - spread), Math.min(100, value + spread)] : null;
+}
+
+// The range painted on the track, and the line under it saying what a press there does.
+function _aiShareShowSpan(card, span) {
+  var slider = card.querySelector('.aishare-slider');
+  slider.style.setProperty('--lo', span ? span[0] / 100 : 0);
+  slider.style.setProperty('--hi', span ? span[1] / 100 : 0);
+  // Committed only: switching the bar over in the middle of the first drag would drop that drag.
+  var answered = _aiShareAnswered(card.dataset.q);
+  card.querySelector('.aishare-track').classList.toggle('answered', answered);
+  card.querySelector('.aishare-range-hint').textContent = !answered ? '' : span ?
+    'Drag the dot to move the range · press the bar to resize it' : 'Not sure? Press elsewhere on the bar to answer a range (optional)';
+}
+
+// Once a slider is answered, its bar takes the pointer itself (Victor, 2026-12-02): pressed on the thumb it drags
+// the value as before (a range moves along); pressed anywhere else it sets a range centred on the value,
+// as wide as the press is far from it — "20…40%" for 30 — resized while the finger moves.
+function _aiShareRangeDrag(card, q, slider) {
+  var track = card.querySelector('.aishare-track');
+  var drag = null;
+  var valueAt = function (e) {
+    var r = slider.getBoundingClientRect();
+    return Math.max(0, Math.min(100, Math.round((e.clientX - r.left - 11) / Math.max(1, r.width - 22) * 100)));
+  };
+  track.addEventListener('pointerdown', function (e) {
+    if (!track.classList.contains('answered') || e.button > 0) return;
+    var value = +slider.value;
+    var r = slider.getBoundingClientRect();
+    var thumbX = r.left + 11 + (r.width - 22) * value / 100;
+    drag = { thumb: Math.abs(e.clientX - thumbX) <= 18, id: e.pointerId };
+    try { track.setPointerCapture(e.pointerId); } catch (err) { /* synthetic pointer */ }
+    slider.focus({ preventScroll: true });
+    move(e);
+  });
+  var move = function (e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    var v = valueAt(e);
+    if (drag.thumb) {
+      slider.value = v;
+      _onAiShareInput(q.id, v);
+    } else {
+      _onAiShareSpread(q.id, Math.abs(v - +slider.value), false);
+    }
+  };
+  var end = function (e, cancelled) {
+    if (!drag || e.pointerId !== drag.id) return;
+    var was = drag;
+    drag = null;
+    if (cancelled) return;
+    if (was.thumb) _onAiShareInput(q.id, slider.value, true);
+    else _onAiShareSpread(q.id, _aiShare.mySpread[q.id] || 0, true);
+  };
+  track.addEventListener('pointermove', move);
+  track.addEventListener('pointerup', function (e) { end(e, false); });
+  track.addEventListener('pointercancel', function (e) { end(e, true); });
+}
+
+// A new spread for a slider already answered: shown at once, sent when the press ends (commit).
+function _onAiShareSpread(qid, spread, commit) {
+  spread = Math.max(0, Math.min(50, Math.round(spread)));
+  if (spread) _aiShare.mySpread[qid] = spread; else delete _aiShare.mySpread[qid];
+  var card = document.querySelector('#aishare-questions [data-q="' + qid + '"]');
+  var slider = card && card.querySelector('.aishare-slider');
+  if (slider) _aiShareThumbLabel(card, +slider.value);
+  if (commit && slider) _onAiShareInput(qid, slider.value, true);
 }
 
 function _aiShareUpdateCard(card, q) {
@@ -6735,7 +6838,7 @@ function _aiShareUpdateCard(card, q) {
     if (shown) {
       // The curve sits right over the slider: x=0/100 at the thumb centres.
       var plotH = Math.round(Math.max(140, Math.min(280, window.innerHeight * 0.28)));
-      AiShareChart.render({ plot: plot }, res.values, { me: answered ? mine : null, inset: 11, height: plotH,
+      AiShareChart.render({ plot: plot }, res.values, { me: answered ? mine : null, spans: res.spans, inset: 11, height: plotH,
         id: 'pax-' + q.id, label: q.text, future: q.future, futureLink: q.future_link });
     } else if (window.AiShareChart) {
       AiShareChart.reset({ plot: plot });
@@ -6849,13 +6952,17 @@ function _aiShareUpdateRanking(card, q, res) {
       row.dataset.id = id;
       row.dataset.tip = 'Burns me too';
       row.innerHTML = '<div class="fill" style="width:0%"></div>' +
-        '<span class="aishare-rank-text"></span><span class="aishare-rank-score"></span>';
+        '<span class="aishare-rank-body"><span class="aishare-rank-text"></span>' +
+        '<span class="aishare-rank-tip" data-tip="Obvious ways AI can help"></span></span><span class="aishare-rank-score"></span>';
     }
     row.querySelector('.aishare-rank-text').innerHTML = _aiShareKeyHtml(it.text);
     row.classList.toggle('custom', !!it.custom);
     row.classList.toggle('unvoted', shown && !it.score);
     row.querySelector('.aishare-rank-score').textContent = shown && it.score ? it.score : '';
     var picked = mine[id] === 1;
+    // Ticked: ideas to try against that pain, inside its box (Victor, 2026-12-01). Never on items participants added.
+    var tip = !it.custom && picked && (q.tips || {})[it.text];
+    row.querySelector('.aishare-rank-tip').textContent = tip ? '💡 ' + tip : '';
     row.classList.toggle('mine', picked);
     row.setAttribute('aria-pressed', picked);
     var heat = shown ? it.score / maxScore : 0;
@@ -6868,6 +6975,10 @@ function _aiShareUpdateRanking(card, q, res) {
     list.appendChild(row);  // moves an existing row into its new place
   });
   list.querySelectorAll('.aishare-rank-row').forEach(function (row) { if (!keep[row.dataset.id]) row.remove(); });
+  // A title cut short by "…" says itself whole on hover.
+  list.querySelectorAll('.aishare-rank-text').forEach(function (t) {
+    if (t.scrollWidth > t.clientWidth) t.dataset.tip = t.textContent; else delete t.dataset.tip;
+  });
   if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   list.querySelectorAll('.aishare-rank-row').forEach(function (row) {
     var was = before[row.dataset.id];
@@ -6910,6 +7021,58 @@ function _aiSharePrintPdf() {
   });
   setTimeout(function () { window.print(); }, 50);  // let the light theme repaint first
 }
+
+// A refresh puts the survey back where it was (Victor, 2026-12-02). Kept per tab (sessionStorage) as the card at
+// the top of the view and how far into it, not as a pixel offset: the cards come only with the first snapshot and
+// the revealed charts grow open after that, so a bare scrollTop would land elsewhere.
+var _aiShareScroll = { pending: undefined, since: 0, started: 0, raf: 0 };
+function _aiShareScrollKey() { return 'aishare-scroll:' + _sessionId; }
+function _aiShareSaveScroll() {
+  if (_aiShareScroll.pending || !_sessionId) return;  // not while putting it back
+  var view = document.getElementById('activity-view');
+  var cards = document.querySelectorAll('#aishare-questions .aishare-q');
+  if (!cards.length || view.style.display === 'none') return;
+  var top = view.getBoundingClientRect().top, anchor = cards[cards.length - 1];
+  for (var i = 0; i < cards.length; i++) if (cards[i].getBoundingClientRect().bottom > top) { anchor = cards[i]; break; }
+  try {
+    sessionStorage.setItem(_aiShareScrollKey(), JSON.stringify({ q: anchor.dataset.q, dy: top - anchor.getBoundingClientRect().top }));
+  } catch (e) { /* storage blocked */ }
+}
+// Re-applied every frame until the layout has settled (1.5 s after the card first shows), or the user scrolls.
+function _aiShareRestoreScroll() {
+  var st = _aiShareScroll;
+  if (st.pending === undefined) {
+    if (!_sessionId) { st.raf = requestAnimationFrame(_aiShareRestoreScroll); return; }
+    try { st.pending = JSON.parse(sessionStorage.getItem(_aiShareScrollKey()) || 'null'); } catch (e) { st.pending = null; }
+    st.started = performance.now();
+  }
+  var p = st.pending;
+  if (!p) return;
+  var now = performance.now();
+  var view = document.getElementById('activity-view');
+  var card = document.querySelector('#aishare-questions [data-q="' + CSS.escape(p.q) + '"]');
+  if (card && view.style.display !== 'none' && view.clientHeight) {
+    st.since = st.since || now;
+    view.scrollTop += card.getBoundingClientRect().top - view.getBoundingClientRect().top + p.dy;
+    if (now - st.since > 1500) { st.pending = null; return; }
+  } else if (now - st.started > 15000) {
+    st.pending = null;  // the survey never came back (cleared, or another activity): forget it
+    return;
+  }
+  st.raf = requestAnimationFrame(_aiShareRestoreScroll);
+}
+(function () {
+  var view = document.getElementById('activity-view');
+  var stop = function () { if (_aiShareScroll.pending) { _aiShareScroll.pending = null; cancelAnimationFrame(_aiShareScroll.raf); } };
+  ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach(function (t) { window.addEventListener(t, stop, { passive: true, capture: true }); });
+  var queued = false;
+  view.addEventListener('scroll', function () {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(function () { queued = false; _aiShareSaveScroll(); });
+  }, { passive: true });
+  _aiShareRestoreScroll();
+})();
 
 function _renderActivityAiShare(scrollToNew) {
   _updateActivityNavLabel();
@@ -6977,7 +7140,8 @@ function _onAiShareInput(qid, raw, commit, others) {
     fetch('/' + _sessionId + '/api/participant/aishare/value', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-Participant-ID': _myUUID },
-      body: JSON.stringify(others !== undefined ? { question: qid, value: value, others: others } : { question: qid, value: value }),
+      body: JSON.stringify(others !== undefined ? { question: qid, value: value, others: others } :
+        slider ? { question: qid, value: value, spread: _aiShare.mySpread[qid] || 0 } : { question: qid, value: value }),
     }).catch(function () { /* silent — next WS push reconciles */ });
   }, commit ? 0 : 200);
 }
@@ -7537,7 +7701,7 @@ function _handleWsMessage(msg) {
       _showPaxLb(msg);
       break;
     case 'aishare_opened':
-      _aiShare = { active: true, revealed: false, revealedQs: {}, questions: _aiShare.questions, results: {}, my: {}, live: {}, myOther: {}, myHearts: {}, myVotes: {}, hold: {} };
+      _aiShare = { active: true, revealed: false, revealedQs: {}, questions: _aiShare.questions, results: {}, my: {}, live: {}, myOther: {}, myHearts: {}, myVotes: {}, mySpread: {}, hold: {} };
       _aiShareSetSkipped({});
       document.getElementById('aishare-questions').innerHTML = '';
       _renderActivityAiShare();

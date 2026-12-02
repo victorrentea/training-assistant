@@ -83,18 +83,9 @@ def test_aishare_survey_one_question_after_another_reveal_and_clear():
         other_box.press("Enter")
         expect(harness.locator(".aishare-other-chip.mine")).to_have_text(["✓ Cursor"])
         expect(other_box).to_have_value("")
-        # Hovering ♡ only previews ❤️: nothing grows, the option stays put, it is gone once the pointer leaves
-        glyph = "el => getComputedStyle(el, '::before').content"
-        preview = harness.locator('.aishare-opt[data-i="1"] .aishare-heart')
-        preview.hover()
-        assert "❤️" in preview.locator(".aishare-heart-g").evaluate(glyph)
-        assert preview.evaluate("el => getComputedStyle(el).transform") == "none"
-        assert harness.locator('.aishare-opt[data-i="1"]').evaluate("el => getComputedStyle(el).transform") == "none"
-        alice._page.mouse.move(0, 0)
-        assert "♡" in preview.locator(".aishare-heart-g").evaluate(glyph)
         expect(harness.locator(".aishare-opt.selected")).to_have_count(1)
-        # Multi: ❤️ on Claude Code / Codex ticks it too, next to Other
-        harness.locator('.aishare-opt[data-i="0"] .aishare-heart').click()
+        # Multi: ticking Claude Code / Codex too, next to Other (no ❤️ since the question lost its hint)
+        alice.choose_aishare("harness_work", 0)
         expect(harness.locator(".aishare-opt.selected")).to_have_count(2)
         # ── Each next answer brings in the next question
         for i, q in enumerate(CHOICES[1:], start=1):
@@ -109,6 +100,15 @@ def test_aishare_survey_one_question_after_another_reveal_and_clear():
         expect(cards).to_have_count(len(CHOICES) + 2, timeout=5000)
         expect(alice._page.locator("#aishare-done")).to_be_hidden()
         alice.set_aishare(30, "review")
+        # ── Optional: once answered, a press away from the dot answers a range centred on it (30 ± 20)
+        review = alice.aishare_card("review")
+        expect(review.locator(".aishare-track.answered")).to_have_count(1, timeout=5000)
+        box = review.locator(".aishare-track").bounding_box()
+        alice._page.mouse.click(box["x"] + 11 + (box["width"] - 22) * 0.5, box["y"] + box["height"] / 2)
+        expect(review.locator(".aishare-thumb-val")).to_have_text(re.compile(r"^10…50%"))
+        expect(alice._page.locator("#aishare-slider-review")).to_have_value("30")
+        if SHOTS:
+            review.screenshot(path=f"{SHOTS}/aishare-range.png")
         # ── Then: what burns their time. Until the reveal each sees
         #    only their own 🔥 — no tallies, no re-order — so nobody follows the crowd
         expect(cards).to_have_count(len(CHOICES) + 3, timeout=5000)
@@ -116,6 +116,9 @@ def test_aishare_survey_one_question_after_another_reveal_and_clear():
         expect(alice.pain_ranking().first).to_have_text("Code Review: waiting / performing")
         alice.vote_pain("Context switching")
         expect(alice.aishare_card("devex_pain").locator(".aishare-rank-row.mine", has_text="Context switching")).to_have_count(1)
+        # 🔥'd: ideas to try, inside its box; the others show none
+        expect(alice.aishare_card("devex_pain").locator(".aishare-rank-row.mine .aishare-rank-tip")).to_contain_text("brain stamina")
+        expect(alice.aishare_card("devex_pain").locator(".aishare-rank-tip:not(:empty)")).to_have_count(1)
         expect(alice.pain_ranking().first).to_have_text("Code Review: waiting / performing")
         # ── Last, at the very bottom: the knowledge-base question; answering it finishes the survey
         expect(cards).to_have_count(len(CHOICES) + 4, timeout=5000)
@@ -143,14 +146,14 @@ def test_aishare_survey_one_question_after_another_reveal_and_clear():
         if SHOTS:
             harness.screenshot(path=f"{SHOTS}/aishare-other-card.png")
         for q in CHOICES:
-            bob.choose_aishare(q, 1 if q == "agents_md" else (3 if q == "harness_work" else 0))
+            bob.choose_aishare(q, 1 if q == "agents_md" else (6 if q == "harness_work" else 0))
         bob.set_aishare(20)
         expect(bob.aishare_card("review")).to_be_visible(timeout=5000)
         bob.set_aishare(40, "review")
         # Bob's 🔥 on Alice's item takes it to the top — for the host; Alice sees no tally, no re-order
         bob.vote_pain("Too many Jira fields")
         bob.choose_aishare("knowledge_base", 0)
-        expect(alice.aishare_card("devex_pain").locator(".aishare-status").last).to_have_text("2 respondents", timeout=5000)
+        expect(alice.aishare_card("devex_pain").locator(".aishare-status").last).to_have_text("👤 2", timeout=5000)
         expect(alice.pain_ranking().first).to_have_text("Code Review: waiting / performing")
         expect(alice._page.locator("#aishare-questions .aishare-rank-row.custom .aishare-rank-text")).to_have_text("Too many Jira fields")
         expect(alice._page.locator("#aishare-questions .aishare-rank-score", has_text=re.compile(r"\d"))).to_have_count(0)
@@ -164,12 +167,11 @@ def test_aishare_survey_one_question_after_another_reveal_and_clear():
 
         # ── Nobody sees the others yet; the host sees everything, anonymously
         expect(host_raw.locator("#aishare-host-status")).to_contain_text("2 participants", timeout=5000)
-        expect(alice.aishare_card("ai_generated").locator(".aishare-status")).to_have_text("2 answers", timeout=5000)
+        expect(alice.aishare_card("ai_generated").locator(".aishare-status")).to_have_text("👤 2", timeout=5000)
         expect(alice._page.locator("#aishare-questions .aishare-plot svg")).to_have_count(0)
         expect(host_raw.locator('#aishare-host-results [data-q="ai_generated"] .aishare-dot')).to_have_count(2)
         expect(host_raw.locator('#aishare-host-results [data-q="agents_md"] .aishare-bar-count')).to_have_text(["1", "1"])
         expect(host_raw.locator('#aishare-host-results [data-q="harness_work"] .aishare-other-chip')).to_have_text(["Cursor ×2", "Zed"])
-        expect(host_raw.locator('#aishare-host-results [data-q="harness_work"] .aishare-bar-hearts')).to_have_text(["❤️ ×1", "", "", "", "", ""])
         _shot(alice._page, "aishare-pax-hidden")
 
         # ── Host reveals → every question, with results, for everyone
@@ -200,9 +202,21 @@ def test_aishare_survey_one_question_after_another_reveal_and_clear():
         bob.set_aishare(55)
         expect(alice.aishare_card("ai_generated").locator('.aishare-dot[data-value="55"]')).to_have_count(1, timeout=5000)
 
-        # ── Refresh keeps Alice's answers
+        if SHOTS:
+            alice.aishare_card("review").scroll_into_view_if_needed()
+            alice._page.wait_for_timeout(1800)
+            alice.aishare_card("review").screenshot(path=f"{SHOTS}/aishare-range-revealed.png")
+
+        # ── Refresh keeps Alice's answers, her range and where she had scrolled to
+        alice._page.evaluate("(v => v.scrollTop = v.scrollHeight / 2)(document.getElementById('activity-view'))")
+        alice._page.wait_for_timeout(300)
+        top_before = alice._page.evaluate("document.querySelector('[data-q=\"review\"]').getBoundingClientRect().top")
         alice._page.reload(wait_until="networkidle")
         alice.wait_for_aishare()
+        alice._page.wait_for_timeout(2500)  # the restore re-applies until the charts have grown open
+        top_after = alice._page.evaluate("document.querySelector('[data-q=\"review\"]').getBoundingClientRect().top")
+        assert abs(top_after - top_before) < 4, (top_before, top_after)
+        expect(alice.aishare_card("review").locator(".aishare-thumb-val")).to_have_text(re.compile(r"^10…50%"))
         expect(alice._page.locator("#aishare-slider-ai_generated")).to_have_value("80", timeout=5000)
         expect(alice.aishare_card("custom_agent").locator(".aishare-opt.selected")).to_have_attribute("data-i", "1")
         expect(alice.aishare_card("devex_pain").locator(".aishare-rank-row.mine", has_text="Context switching")).to_have_count(1)

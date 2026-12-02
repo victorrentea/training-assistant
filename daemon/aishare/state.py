@@ -23,6 +23,7 @@ MAX_OTHERS_PER_PARTICIPANT = 10
 MAX_ITEM_LEN = 60
 MAX_ITEMS_PER_PARTICIPANT = 5
 MAX_ITEMS = 60
+MAX_SPREAD = 50  # a slider answer given as a range: value ± spread, clipped to 0..100
 
 YES_NO = ["Yes", "No"]
 YES_NO_IDK = ["Yes", "No / I don't know"]
@@ -77,7 +78,26 @@ QUESTIONS: list[dict] = [
      "options": ["Code Review: waiting / performing", "Meetings: too many / too long", "Bureaucracy",
                  "Tech debt: legacy code, lack of tests", "Requirements: unclear / ever-changing", "Context switching",
                  "Permissions: lack of access", "CI: slow pipeline / flaky tests", "Blocked: by other teams",
-                 "Documentation: missing or obsolete", "Tokens: not enough"]},
+                 "Documentation: missing or obsolete", "Tokens: not enough"],
+     # Shown, in small type, inside an item's box once the participant 🔥s it (Victor, 2026-12-01).
+     # Keyed by the item's text: an item without a tip (or one a participant added) shows none.
+     "tips": {
+         "Code Review: waiting / performing": "deterministic guardrails, adversarial review, and much more we'll discuss",
+         "Meetings: too many / too long": "before: email recipient-personalized AI-generated teaser bullets; "
+                                          "during: keep it short (<45 min), vibe-code a prototype or an animated diagram together; "
+                                          "after: push the AI-generated call summary into the knowledge base / git",
+         "Bureaucracy": "AI-drafted emails to fight the corporate friction",
+         "Tech debt: legacy code, lack of tests": "AI-generated tests, AI QA comparative testing, "
+                                                  "show a legacy migration for AI to replicate…",
+         "Requirements: unclear / ever-changing": "/grill-me, review *.md in a draft PR, vibe-prototype together",
+         "Context switching": "keep focus on critical sessions, carefully dose your brain stamina, "
+                              "separate \"fast\" from \"slow\" thinking timeframes",
+         "CI: slow pipeline / flaky tests": "give 🤖 a feedback loop (push, watch CI) and let it iterate to fix CVEs, Sonar, "
+                                            "flaky tests, and speed up the build and tests",
+         "Blocked: by other teams": "open them PRs, stub them…",
+         "Documentation: missing or obsolete": "🤖 generates docs by example or from the previous one",
+         "Tokens: not enough": "we'll debate, build a business case on ROI",
+     }},
     # Rarely a yes in practice: asked last, so it does not slow the warm-up.
     {"id": "knowledge_base", "kind": "choice",
      "text": "Does your team's agent use a (Markdown) knowledge base of your project, built from its code (e.g. LLM Wiki, Obsidian, GBrain, context engine)?",
@@ -194,6 +214,8 @@ class AiShareState:
     # items[question_id] = a ranking's items [{"id", "text", "by"}]: its options (by=None) + what participants added
     votes: dict[str, dict[str, dict[int, int]]] = field(default_factory=dict)
     # votes[question_id][participant_uuid][item_id] = 1 (🔥)
+    spreads: dict[str, dict[str, int]] = field(default_factory=dict)
+    # spreads[question_id][participant_uuid] = 1..MAX_SPREAD: a slider answered as a range, value ± spread
 
     def _seed_items(self) -> None:
         """A ranking starts from its options; the host may delete them like any added item."""
@@ -218,15 +240,21 @@ class AiShareState:
         return list(out.values())[:MAX_OTHERS_PER_PARTICIPANT]
 
     def set_value(self, pid: str, qid: str, value: int, other: str | None = None,
-                  hearts: int = 0, others: list[str] | None = None) -> bool:
+                  hearts: int = 0, others: list[str] | None = None, spread: int | None = None) -> bool:
         """Record a participant's answer. Returns False when not accepted.
         `others` (the values ticked under the question's "other" option; `other` is the
         legacy single value) replaces the previous ones; None keeps them. They are kept only
         alongside the "other" option — on a multi, ticking any of them ticks it. On a multi,
-        `hearts` is the bitmask of ❤️ options (only ticked ones are kept) and value 0 withdraws the answer."""
+        `hearts` is the bitmask of ❤️ options (only ticked ones are kept) and value 0 withdraws the answer.
+        On a slider, `spread` > 0 makes the answer the range value ± spread, 0 a single value again; None keeps it."""
         if not self.active or not valid_value(qid, value):
             return False
         q = QUESTIONS_BY_ID[qid]
+        if q["kind"] == "slider" and spread is not None:
+            if 0 < spread <= MAX_SPREAD:
+                self.spreads.setdefault(qid, {})[pid] = spread
+            else:
+                self.spreads.get(qid, {}).pop(pid, None)
         if others is None and other is not None:
             others = [other]
         texts = None if others is None else self._canonical_others(qid, others)
@@ -259,6 +287,7 @@ class AiShareState:
         self.hearts.clear()
         self.items.clear()
         self.votes.clear()
+        self.spreads.clear()
 
     def reveal_question(self, qid: str) -> bool:
         """Host: show this one question's answers to everyone. False when there is no such question."""
@@ -348,6 +377,15 @@ class AiShareState:
                 seen["count"] += 1
         return sorted(tally.values(), key=lambda v: v["text"].lower())
 
+    def spreads_of(self, pid: str) -> dict[str, int]:
+        return {qid: per[pid] for qid, per in self.spreads.items() if pid in per}
+
+    def spans(self, qid: str) -> list[list[int]]:
+        """Every slider answer as [low, high], sorted: a range clipped to 0..100, a single value as [v, v]."""
+        spreads = self.spreads.get(qid) or {}
+        return sorted([max(MIN_VALUE, v - spreads.get(pid, 0)), min(MAX_VALUE, v + spreads.get(pid, 0))]
+                      for pid, v in (self.answers.get(qid) or {}).items())
+
     def hearts_of(self, pid: str) -> dict[str, int]:
         return {qid: per[pid] for qid, per in self.hearts.items() if pid in per}
 
@@ -364,6 +402,7 @@ class AiShareState:
                 item["items"] = self.ranked(q["id"])
             elif q["kind"] == "slider":
                 item["values"] = values
+                item["spans"] = self.spans(q["id"])
             else:
                 n = len(q["options"])
                 if q["kind"] == "multi":
@@ -387,7 +426,8 @@ class AiShareState:
                 "hearts": {qid: dict(per) for qid, per in self.hearts.items()},
                 "items": {qid: [dict(it) for it in its] for qid, its in self.items.items()},
                 "votes": {qid: {pid: {str(i): v for i, v in mine.items()} for pid, mine in per.items()}
-                          for qid, per in self.votes.items()}}
+                          for qid, per in self.votes.items()},
+                "spreads": {qid: dict(per) for qid, per in self.spreads.items()}}
 
     def restore(self, data: dict | None) -> None:
         if not isinstance(data, dict):
@@ -457,6 +497,14 @@ class AiShareState:
                     for it in its if isinstance(it, dict) and isinstance(it.get("id"), int) and it.get("text")]
         if self.active:
             self._seed_items()  # a snapshot from before rankings existed
+        raw_spreads = data.get("spreads")
+        self.spreads = {}
+        for qid, per in (raw_spreads.items() if isinstance(raw_spreads, dict) else []):
+            answered = self.answers.get(str(qid), {})
+            kept = {str(pid): int(d) for pid, d in (per.items() if isinstance(per, dict) else [])
+                    if isinstance(d, int) and 0 < d <= MAX_SPREAD and str(pid) in answered}
+            if kept:
+                self.spreads[str(qid)] = kept
         raw_votes = data.get("votes")
         self.votes = {}
         for qid, per in (raw_votes.items() if isinstance(raw_votes, dict) else []):

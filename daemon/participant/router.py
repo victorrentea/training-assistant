@@ -274,6 +274,7 @@ class AiShareParticipantState(BaseModel):
     my_others: dict[str, list[str]] = {}  # question → the "Other" values they ticked
     my_hearts: dict[str, int] = {}
     my_votes: dict[str, dict[str, int]] = {}  # ranking question → item id → 1 (🔥)
+    my_spreads: dict[str, int] = {}  # slider question → ± of the range they answered (absent: a single value)
 
 
 class WordcloudData(BaseModel):
@@ -529,7 +530,7 @@ def _build_aishare_for_participant(pid: str) -> dict:
 
     return {**participant_view(), "my_answers": aishare_state.answers_of(pid),
             "my_others": aishare_state.others_of(pid), "my_hearts": aishare_state.hearts_of(pid),
-            "my_votes": aishare_state.votes_of(pid)}
+            "my_votes": aishare_state.votes_of(pid), "my_spreads": aishare_state.spreads_of(pid)}
 
 
 def _participant_display_names() -> list[str]:
