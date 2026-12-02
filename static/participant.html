@@ -1457,8 +1457,10 @@ aside .nav-item{padding-top:.25rem;padding-bottom:.25rem}
 <button id="gdrive-zip-btn" type="button" onclick="downloadMaterialsZip()" data-tip="Download all the training's materials as one .zip" aria-label="Download all the training's materials as one .zip" class="flex items-center gap-3 flex-1 cursor-pointer" style="background:none;border:none;padding:0;color:inherit;font:inherit;text-align:left">
 <span id="gdrive-zip-icon" class="material-symbols-outlined flex-shrink-0">download</span>
 <span class="text-base flex-1">Download all</span>
+<!-- What the button gives you, instead of a Google Drive logo that confused more than it helped (Victor, 2026-12-02). -->
+<span class="side-icon flex-shrink-0" style="font-size:.8rem;font-weight:700;opacity:.75">.zip</span>
 </button>
-<a id="gdrive-nav" href="#" target="_blank" rel="noopener" data-tip="Open the materials in Google Drive" aria-label="Open the materials in Google Drive" class="side-icon flex-shrink-0" style="display:none;opacity:.85"><svg viewBox="0 0 87.3 78" width="18" height="16" aria-hidden="true"><path d="m6.6 66.85 3.85 6.65c.8 1.4 1.95 2.5 3.3 3.3l13.75-23.8h-27.5c0 1.55.4 3.1 1.2 4.5z" fill="#0066da"/><path d="m43.65 25-13.75-23.8c-1.35.8-2.5 1.9-3.3 3.3l-25.4 44a9.06 9.06 0 0 0 -1.2 4.5h27.5z" fill="#00ac47"/><path d="m73.55 76.8c1.35-.8 2.5-1.9 3.3-3.3l1.6-2.75 7.65-13.25c.8-1.4 1.2-2.95 1.2-4.5h-27.502l5.852 11.5z" fill="#ea4335"/><path d="m43.65 25 13.75-23.8c-1.35-.8-2.9-1.2-4.5-1.2h-18.5c-1.6 0-3.15.45-4.5 1.2z" fill="#00832d"/><path d="m59.8 53h-32.3l-13.75 23.8c1.35.8 2.9 1.2 4.5 1.2h50.8c1.6 0 3.15-.45 4.5-1.2z" fill="#2684fc"/><path d="m73.4 26.5-12.7-22c-.8-1.4-1.95-2.5-3.3-3.3l-13.75 23.8 16.15 28h27.45c0-1.55-.4-3.1-1.2-4.5z" fill="#ffba00"/></svg></a>
+
 </div>
 <a data-nav="files" onclick="showView('files')" class="nav-item rounded-full px-2 py-2 flex items-center gap-3 transition-all cursor-pointer">
 <span class="material-symbols-outlined" style="font-size:22px;line-height:1;flex-shrink-0">commit</span>
@@ -5609,14 +5611,6 @@ function loadWiki() {
 
 var _zipDownloading = false;
 
-// "Download all" is always there; the Google Drive logo next to it only with a Drive link.
-function _applyGdriveLink(url) {
-  var nav = document.getElementById('gdrive-nav');
-  if (!nav) return;
-  nav.href = url || '#';
-  nav.style.display = url ? '' : 'none';
-}
-
 // Downloads the whole session folder as a zip, relayed through Railway.
 // This is the only route to the materials for participants whose corporate
 // firewall blocks drive.google.com.
@@ -6177,7 +6171,6 @@ function _setDuplicateIndicator(isDup) {
       summaryBadge.style.display = 'none';
     }
     summaryBadge.classList.toggle('badge-alert', LS.isSummaryUnread());
-    _applyGdriveLink(state.gdrive_url);
     _applyGdriveToast(state.gdrive_url);
     _applyFeedbackUrl(state.feedback_url);
     _applySeenSlides(state.slides_seen || null);
@@ -6317,7 +6310,6 @@ function _applyState(msg) {
     badge.classList.toggle('badge-alert', LS.isSummaryUnread());
   }
   if (msg.gdrive_url !== undefined) {
-    _applyGdriveLink(msg.gdrive_url);
     _applyGdriveToast(msg.gdrive_url);
   }
   if (msg.feedback_url !== undefined) {
