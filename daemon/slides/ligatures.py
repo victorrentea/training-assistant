@@ -70,14 +70,14 @@ def _ligatures_of(ps_name: str) -> dict[str, str]:
     font = TTFont(path, fontNumber=0)
     if "GSUB" not in font or "glyf" not in font:
         return {}
-    char_of = {glyph: chr(code) for code, glyph in sorted(font.getBestCmap().items(), reverse=True)}
+    char_of = {glyph: chr(code) for code, glyph in sorted((font.getBestCmap() or {}).items(), reverse=True)}
     out: dict[str, str] = {}
     for lookup in font["GSUB"].table.LookupList.Lookup:
         for sub in lookup.SubTable:
             sub = getattr(sub, "ExtSubTable", sub)
             for first, ligatures in (getattr(sub, "ligatures", None) or {}).items():
                 for lig in ligatures:
-                    parts = [char_of.get(g) for g in [first, *lig.Component]]
+                    parts = [char_of.get(g, "") for g in [first, *lig.Component]]
                     if all(parts) and lig.LigGlyph in font["glyf"]:
                         out.setdefault(_outline(font, lig.LigGlyph), "".join(parts))
     return out
