@@ -11,6 +11,7 @@ RUN pip install \
     websockets \
     anthropic \
     httpx \
+    pypdf \
     pytest==9.0.2 \
     pytest-bdd==8.1.0 \
     pytest-playwright \
