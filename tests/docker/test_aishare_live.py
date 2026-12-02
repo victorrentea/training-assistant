@@ -126,6 +126,8 @@ def test_aishare_survey_one_question_after_another_reveal_and_clear():
         expect(alice._page.locator("#aishare-done")).to_be_hidden()
         alice.choose_aishare("knowledge_base", 1)
         expect(alice._page.locator("#aishare-done")).to_contain_text("Thank you", timeout=5000)
+        # …with confetti over the form (canvas-confetti draws on a canvas it adds to <body>)
+        expect(alice._page.locator("body > canvas")).to_have_count(1, timeout=3000)
         alice.add_pain("Too many Jira fields")
 
         # Bob sees Alice's "Other" value as a chip without ticking Other; typing it again (case aside)

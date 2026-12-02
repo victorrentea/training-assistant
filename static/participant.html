@@ -7119,6 +7119,18 @@ function _aiShareRestoreScroll() {
   _aiShareRestoreScroll();
 })();
 
+function _aiShareConfetti(card) {
+  if (typeof confetti !== 'function') return;
+  var r = card.getBoundingClientRect();
+  var x = (r.left + r.width / 2) / window.innerWidth, y = (r.top + r.height / 2) / window.innerHeight;
+  var base = { particleCount: 80, spread: 75, startVelocity: 42, ticks: 220, zIndex: 60, disableForReducedMotion: true };
+  confetti(Object.assign({}, base, { origin: { x: x, y: y } }));
+  setTimeout(function () {
+    confetti(Object.assign({}, base, { particleCount: 60, angle: 60, origin: { x: Math.max(0, x - .25), y: y } }));
+    confetti(Object.assign({}, base, { particleCount: 60, angle: 120, origin: { x: Math.min(1, x + .25), y: y } }));
+  }, 220);
+}
+
 function _renderActivityAiShare(scrollToNew) {
   _updateActivityNavLabel();
   var section = document.getElementById('activity-aishare-section');
@@ -7159,6 +7171,9 @@ function _renderActivityAiShare(scrollToNew) {
   if (scrollToNew) {
     var target = added || (finished && wasHidden ? done : null);
     if (target) setTimeout(function () { target.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 60);
+    // Their last answer brought up "🎉 Thank you!": confetti over the form once it has scrolled into view
+    // (Victor, 2026-12-02). Not on a reload of a finished survey: only an answer gets here.
+    if (finished && wasHidden && !added) setTimeout(function () { _aiShareConfetti(done); }, 650);
   }
 }
 
