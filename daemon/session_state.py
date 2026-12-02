@@ -558,6 +558,11 @@ TRANSCRIPTION_DISCLOSURE = (
     "to generate a summary of the content at the end."
 )
 
+# A blank for the trainer to fill in with the room on day one: when lunch will be.
+# Asked for on 2026-12-02 — the lunch hour is agreed with each group, and having the
+# prompt on the shared notes from the first minute is what makes him ask.
+LUNCHTIME_PROMPT = "Lunchtime = "
+
 
 def create_notes_file(folder: Path) -> Path:
     """Create a notes file named '<folder name> - notes.txt' and return it.
@@ -565,14 +570,16 @@ def create_notes_file(folder: Path) -> Path:
     The first line is the file's own name, so the notes are self-labelling when opened
     or exported. The second line is a recording disclosure: the file is auto-opened on
     the trainer's screen (shared with the room), so participants are told up front that
-    the meeting is transcribed, that it stays on this machine, and why. Called at session
+    the meeting is transcribed, that it stays on this machine, and why. The third line,
+    `Lunchtime = `, is a blank the trainer fills in once the group agrees when lunch is.
+    Called at session
     start when no .txt notes file exists yet, so the trainer always has a notes file to
     write into. Never clobbers an existing file.
     """
     notes_file = folder / f"{folder.name} - notes.txt"
     if not notes_file.exists():
         notes_file.write_text(
-            f"{notes_file.name}\n{TRANSCRIPTION_DISCLOSURE}\n",
+            f"{notes_file.name}\n{TRANSCRIPTION_DISCLOSURE}\n{LUNCHTIME_PROMPT}\n",
             encoding="utf-8",
         )
     return notes_file

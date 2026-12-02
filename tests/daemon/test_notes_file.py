@@ -6,7 +6,7 @@ from daemon.session_state import (
 )
 
 
-def test_new_notes_file_has_name_then_transcription_disclosure(tmp_path: Path):
+def test_new_notes_file_has_name_then_transcription_disclosure_then_lunchtime(tmp_path: Path):
     folder = tmp_path / "2026-09-15 Clean Code"
     folder.mkdir()
 
@@ -17,6 +17,7 @@ def test_new_notes_file_has_name_then_transcription_disclosure(tmp_path: Path):
         "2026-09-15 Clean Code - notes.txt",
         "⚠️ This meeting is transcribed using a local model on Victor's machine"
         " to generate a summary of the content at the end.",
+        "Lunchtime = ",
     ]
 
 
