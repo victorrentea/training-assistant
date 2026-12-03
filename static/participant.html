@@ -289,7 +289,8 @@ aside .nav-item{padding-top:.25rem;padding-bottom:.25rem}
 .emoji-stack .emoji-stack-btn { -webkit-user-select: none; user-select: none; transition: transform .1s ease, filter .1s ease; }
 /* Touch: the emoji under the sliding finger grows, like an accent picker. */
 /* Hover (and the finger's target): an outline that follows the emoji's own shape, not a box behind it (Victor, 2026-12-02). */
-:root { --emoji-outline: #2a3439; } :where(html.dark) { --emoji-outline: #fff; }
+/* html.dark, not :where(html.dark): :where has zero specificity, so :root's dark outline used to win in dark mode too (Victor, 2026-12-03). */
+:root { --emoji-outline: #2a3439; } html.dark { --emoji-outline: #fff; }
 /* A crisp 2px edge all round plus a soft halo, so it reads at a glance; the emoji itself stays put (no scaling). */
 :root { --emoji-glow: drop-shadow(2px 0 0 var(--emoji-outline)) drop-shadow(-2px 0 0 var(--emoji-outline)) drop-shadow(0 2px 0 var(--emoji-outline)) drop-shadow(0 -2px 0 var(--emoji-outline)) drop-shadow(0 0 6px var(--emoji-outline)); }
 @media (hover: hover) { .emoji-btn:hover { filter: var(--emoji-glow); } }
