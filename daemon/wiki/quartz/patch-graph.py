@@ -28,8 +28,9 @@ PATCHES = [
     # (note-pane.ts keeps the list), so what is left to read stands out.
     # A shining note (a takeaway, or starred by participants) is a yellow star: its
     # label turns the burst's gold, outlined in black so it stays readable over the
-    # burst (Victor, 2026-10-21). Its dot is gold once read, but white like any note not
-    # read yet, so an unread starred note stands out (Victor, 2026-10-23).
+    # burst (Victor, 2026-10-21). Once read, its dot is grey like any read note, and its
+    # label and burst fade to grey too (labelLook, graph-takeaway.ts fade; Victor,
+    # 2026-12-04: a read star was still gold, and drew the eye from what is left to read).
     # The open note's dot keeps the colour it had when opened, until its popover
     # closes: opening marks it read, but it turns grey only then (dotSeen; Victor,
     # 2026-10-29).
@@ -41,12 +42,11 @@ PATCHES = [
      """    } else if (!dotSeen(d.id)) {
       return computedStyleMap["--wiki-unseen"]
     } else {
-      return shineOf(d.id) > 0 ? computedStyleMap["--wiki-takeaway"] : computedStyleMap["--wiki-seen"]
+      return computedStyleMap["--wiki-seen"]
     }"""),
     ("""        fill: computedStyleMap["--dark"],
         fontFamily: computedStyleMap["--bodyFont"],""",
-     """        fill: shineOf(nodeId) > 0 ? computedStyleMap["--wiki-takeaway-text"] : computedStyleMap["--dark"],
-        stroke: shineOf(nodeId) > 0 ? { ...SHINING_LABEL_STROKE, color: computedStyleMap["--wiki-outline"] } : PLAIN_LABEL_STROKE,
+     """        ...labelStyle(labelLook(nodeId), computedStyleMap),
         fontFamily: computedStyleMap["--bodyFont"],"""),
     # Labels visible from the start and hanging under the node, not floating above it.
     ("""      alpha: 0,
@@ -66,7 +66,7 @@ PATCHES = [
       badge,
       pencil,
       takeaway,
-      shining: shineOf(nodeId) > 0, // as its label was styled
+      look: labelLook(nodeId), // as its label was styled
     }
 
     nodeRenderData.push(nodeRenderDatum)"""),
@@ -289,6 +289,7 @@ PATCHES = [
       n.takeaway?.place(x + width / 2, y + height / 2, textEnd + 0.06 * em, baseline, 0.68 * em)
       moving = Math.max(moving, (n.takeaway?.turn(time) ?? 0) * currentTransform.k)
       n.takeaway?.fade(dotSeen(n.simulationData.id))
+      restyleLabel(n)
 """),
     # Keep a margin around each node for its label, so neighbouring labels don't collide.
     ("forceCollide<NodeData>((n) => nodeRadius(n))",
@@ -444,6 +445,16 @@ PATCHES = [
      "  const twoWay = (l: LinkRenderData) => {\n"
      "    edgeKeys ??= new Set(linkRenderData.map((e) => `${e.simulationData.source.id}\\n${e.simulationData.target.id}`))\n"
      "    return edgeKeys.has(`${l.simulationData.target.id}\\n${l.simulationData.source.id}`)\n"
+     "  }\n"
+     "  // Only a label whose look changed (labelLook): a style set again, even the same, has\n"
+     "  // Pixi draw the text anew, and every star in the room did that to every label.\n"
+     "  const restyleLabel = (n: NodeRenderData & { look?: LabelLook }) => {\n"
+     "    const look = labelLook(n.simulationData.id)\n"
+     "    if (look === n.look) return\n"
+     "    n.look = look\n"
+     "    const { fill, stroke } = labelStyle(look, computedStyleMap)\n"
+     "    n.label.style.fill = fill\n"
+     "    n.label.style.stroke = stroke\n"
      "  }\n"),
     ('import { D3Config } from "../Graph"',
      'import { D3Config } from "../Graph"\n'
@@ -457,6 +468,15 @@ PATCHES = [
      '// gaining one when starred jumped down and pushed its star away (Victor, 2026-10-23).\n'
      'const SHINING_LABEL_STROKE = { color: "#000000", width: 2.5, join: "round" as const }\n'
      'const PLAIN_LABEL_STROKE = { ...SHINING_LABEL_STROKE, alpha: 0 }\n'
+     '// A shining note\'s label is gold until its note is read here, then the grey of a read\n'
+     '// dot, outlined still over its faded burst (Victor, 2026-12-04).\n'
+     'type LabelLook = "plain" | "gold" | "read"\n'
+     'const labelLook = (id: SimpleSlug): LabelLook => (shineOf(id) > 0 ? (dotSeen(id) ? "read" : "gold") : "plain")\n'
+     'const LABEL_FILL = { plain: "--dark", gold: "--wiki-takeaway-text", read: "--wiki-seen" } as const\n'
+     'const labelStyle = (look: LabelLook, css: { [name: string]: string }) => ({\n'
+     '  fill: css[LABEL_FILL[look]],\n'
+     '  stroke: look === "plain" ? PLAIN_LABEL_STROKE : { ...SHINING_LABEL_STROKE, color: css["--wiki-outline"] },\n'
+     '})\n'
      '// Pixi has no CSS variables, so a theme switch draws the full graph anew; this keeps\n'
      '// its dots and view, so all that changes is the colours.\n'
      'let keepLayout = false\n'
@@ -551,13 +571,7 @@ PATCHES = [
         }
         if (!comets.some((c) => c.id === id)) n.takeaway?.set(d) // else on impact
         n.color = color(n.simulationData)
-        // Only a label that starts or stops shining: a style set again, even the same,
-        // has Pixi draw the text anew, and every star in the room did that to every label.
-        if (d.level > 0 !== n.shining) {
-          n.shining = d.level > 0
-          n.label.style.fill = d.level > 0 ? computedStyleMap["--wiki-takeaway-text"] : computedStyleMap["--dark"]
-          n.label.style.stroke = d.level > 0 ? { ...SHINING_LABEL_STROKE, color: computedStyleMap["--wiki-outline"] } : PLAIN_LABEL_STROKE
-        }
+        restyleLabel(n)
       }
       starredIds = takeaways
       if (settled) shownOnce = true

@@ -78,8 +78,8 @@ const LEVELS = [
   { burst: 1.5, burstAlpha: 1, flare: true, glow: 17, glowAlpha: 0.5 },
 ]
 
-// A note already read shines the same size but paler (Victor, 2026-11-11): the gold
-// stays where the room's stars are, and the eye goes to what is left to read.
+// A note already read shines the same size but paler, and grey (Victor, 2026-11-11 and
+// 2026-12-04): the gold stays where the room's stars are still to be read.
 const SEEN_DIM = 0.4
 // How long a burst takes to turn one radian.
 const BURST_TURN_MS = 6000
@@ -289,7 +289,12 @@ export class TakeawayMark {
   // decides; one taught on the latest day too stays gold.
   setPast(past: boolean) {
     this.past = past
-    const tint = past ? this.colors.pastBurst : this.colors.burst
+    this.tint()
+  }
+
+  // Grey for an earlier day's note, and for one already read (fade).
+  private tint() {
+    const tint = this.past || this.seen ? this.colors.pastBurst : this.colors.burst
     this.burst.tint = this.flare.tint = this.glow.tint = tint
   }
 
@@ -302,6 +307,7 @@ export class TakeawayMark {
   fade(seen: boolean) {
     if (seen === this.seen) return
     this.seen = seen
+    this.tint()
     this.set(this.shine)
   }
 
