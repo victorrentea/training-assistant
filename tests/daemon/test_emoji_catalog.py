@@ -80,3 +80,10 @@ def test_signal_entry_present_with_badge():
     assert signal, "expected a signal entry (the 'can't see your screen' button)"
     assert all(e.badge for e in signal), "signal entries carry a presentation badge"
     assert all(e.stack_of is None for e in signal)
+
+
+def test_food_under_the_coffee_button_has_no_tooltip():
+    """The trainer hands out food without a word: no text next to those emojis."""
+    food = [e for e in EMOJI_CATALOG if e.stack_of == "☕"]
+    assert food, "the ☕ stack is expected to hold the food emojis"
+    assert [e.emoji for e in food if e.title] == []

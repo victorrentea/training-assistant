@@ -44,12 +44,13 @@ class EmojiDef(BaseModel):
 # within a stack the first entry sits closest to its base button.
 EMOJI_CATALOG: list[EmojiDef] = [
     # Self-explanatory glyphs carry an empty title on purpose: no tooltip at all.
-    # ☕ — breaks (and food)
+    # ☕ — breaks (and food). The food carries no tooltip: the trainer hands it out
+    # without a word, so nothing is written next to it.
     EmojiDef(emoji="☕", title="Request a break\n(anonymous)", section="primary"),
-    EmojiDef(emoji="🍕", title="Pizza time!", section="stacked", stack_of="☕"),
-    EmojiDef(emoji="🍔", title="Burger time!", section="stacked", stack_of="☕"),
-    EmojiDef(emoji="🌮", title="Taco break!", section="stacked", stack_of="☕"),
-    EmojiDef(emoji="🍩", title="Donut break!", section="stacked", stack_of="☕"),
+    EmojiDef(emoji="🍕", title="", section="stacked", stack_of="☕"),
+    EmojiDef(emoji="🍔", title="", section="stacked", stack_of="☕"),
+    EmojiDef(emoji="🌮", title="", section="stacked", stack_of="☕"),
+    EmojiDef(emoji="🍩", title="", section="stacked", stack_of="☕"),
     # ❤️ — positive emotions
     EmojiDef(emoji="❤️", title="", section="primary"),
     EmojiDef(emoji="🔥", title="", section="stacked", stack_of="❤️"),
