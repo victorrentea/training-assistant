@@ -5566,10 +5566,12 @@ var _courseLabel = '';
 var _courseDates = '';
 // Prefilled mail: subject "Hi from <course@client> (<course days>)", body "Hi, I'm <name set in the tool>".
 // The days tell apart two runs of the same course at the same client.
+// On the trainer's own machine the tab's name is Victor's, and the QR he projects is scanned by
+// participants — so there the body is left empty instead of "Hi, I'm Victor Rentea".
 function _emailVictorHref() {
   var subject = _courseLabel ? 'Hi from ' + _courseLabel : 'Hi';
   if (_courseDates) subject += ' (' + _courseDates + ')';
-  var me = (_myName || '').trim();
+  var me = _onHostMachine() ? '' : (_myName || '').trim();
   var body = me ? "Hi, I'm " + me : '';
   var q = '?subject=' + encodeURIComponent(subject);
   if (body) q += '&body=' + encodeURIComponent(body);
