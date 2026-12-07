@@ -808,6 +808,11 @@ body {
     margin: 0;
   }
 
+  // When the site was built, after the title: how fresh the wiki is (builder.py wiki-meta.json).
+  .graph-sources-built {
+    opacity: 0.7;
+  }
+
   &:hover {
     opacity: 1;
 

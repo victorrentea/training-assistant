@@ -32,6 +32,18 @@ export type BadgeColors = {
 
 const loaded = new Map<string, Promise<Map<SimpleSlug, Badges>>>()
 
+// When the site was built and whether a note cites the Zoom chat (builder.py
+// write_wiki_meta), for the "GPT-generated from sources" badge. A site built before it,
+// or one opened from disk: {}.
+export type WikiMeta = { built_at?: string; zoom_chat?: boolean }
+
+export function loadWikiMeta(fullSlug: FullSlug): Promise<WikiMeta> {
+  const url = new URL(`${pathToRoot(fullSlug)}/wiki-meta.json`, window.location.href)
+  return fetch(url)
+    .then((res) => (res.ok ? res.json() : {}))
+    .catch(() => ({}))
+}
+
 // Fetched once per site. A site published before badges existed has no JSON: no badges.
 export function loadBadges(fullSlug: FullSlug): Promise<Map<SimpleSlug, Badges>> {
   const url = new URL(`${pathToRoot(fullSlug)}/note-badges.json`, window.location.href).toString()

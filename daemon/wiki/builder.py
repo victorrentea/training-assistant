@@ -16,6 +16,7 @@ import subprocess
 import sys
 import tempfile
 import zipfile
+from datetime import datetime, timezone
 from html.parser import HTMLParser
 from pathlib import Path
 from typing import NamedTuple
@@ -162,11 +163,30 @@ def build_site(wiki_dir: Path, title: str, out_dir: Path) -> None:
         raise WikiBuildError(f"Quartz build failed:\n{tail}")
     _use_home_as_landing_page(wiki_dir, out_dir)
     write_note_badges(out_dir)
+    write_wiki_meta(wiki_dir, out_dir)
     write_downloads(wiki_dir, title, out_dir)
 
 
 BADGES_FILE = "note-badges.json"
 VERSIONS_FILE = "note-versions.json"
+META_FILE = "wiki-meta.json"
+
+
+def write_wiki_meta(wiki_dir: Path, out_dir: Path) -> None:
+    """Write {built_at, zoom_chat} for the graph's "GPT-generated from sources" badge.
+
+    built_at (UTC, ISO) is shown on the badge, so the room sees how fresh the wiki is.
+    zoom_chat says whether any note cites the Zoom chat - the summarizer tags those
+    links "💬 Zoom chat" - so the sources list names it only on a day that had one
+    (Victor, 2026-12-07).
+    """
+    zoom_chat = any(
+        "zoom chat" in page.read_text(encoding="utf-8", errors="replace").lower()
+        for page in wiki_dir.rglob("*.md")
+        if ".obsidian" not in page.relative_to(wiki_dir).parts
+    )
+    meta = {"built_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "zoom_chat": zoom_chat}
+    (out_dir / META_FILE).write_text(json.dumps(meta), encoding="utf-8")
 
 
 class _NoteScan(HTMLParser):

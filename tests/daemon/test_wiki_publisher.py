@@ -1,6 +1,7 @@
 import json
 import os
 import threading
+from datetime import datetime
 from pathlib import Path
 
 import pytest
@@ -316,3 +317,18 @@ def test_a_star_is_written_into_its_note_without_a_rebuild(h):
     assert (h.folder / "wiki" / "Drift.md").read_text() == "# Drift\n- ⭐ 2\n"
     assert len(h.builds) == 1
     stars.forget_cache()
+
+
+def test_wiki_meta_says_when_built_and_whether_a_note_cites_the_zoom_chat(tmp_path):
+    wiki, out = tmp_path / "wiki", tmp_path / "out"
+    wiki.mkdir()
+    out.mkdir()
+    (wiki / "Hooks.md").write_text("# Hooks\n- [Book](https://x) (💬 Zoom chat)\n")
+    builder.write_wiki_meta(wiki, out)
+    meta = json.loads((out / builder.META_FILE).read_text())
+    assert meta["zoom_chat"] is True
+    assert datetime.fromisoformat(meta["built_at"]).tzinfo is not None
+
+    (wiki / "Hooks.md").write_text("# Hooks\n- in-person day, no chat\n")
+    builder.write_wiki_meta(wiki, out)
+    assert json.loads((out / builder.META_FILE).read_text())["zoom_chat"] is False

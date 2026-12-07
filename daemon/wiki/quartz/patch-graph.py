@@ -459,7 +459,7 @@ PATCHES = [
     ('import { D3Config } from "../Graph"',
      'import { D3Config } from "../Graph"\n'
      'import "./tooltip.js"\n'
-     'import { BadgeColors, EditPencil, NoteBadge, loadBadges, makeBadge } from "./graph-badges"\n'
+     'import { BadgeColors, EditPencil, NoteBadge, loadBadges, loadWikiMeta, makeBadge } from "./graph-badges"\n'
      'import { COMET_MS, DotShine, FLASH_MS, TakeawayColors, TakeawayMark, CHEVRON_HIT_RADIUS, baselineOf, drawAim, drawChevrons, drawComet, drawFlash, framingPan, hoverGlow, nextStarCue } from "./graph-takeaway"\n'
      'import { PaneGraph, connectGraph, dayFilter, disconnectGraph, dotSeen, dotShine, graphDrew, graphFrozen, greyPastDays, isEdited, isFollowed, isSeen, noteDays, onHostMachine, doneBadge, resetSeen, roundBadge, saveView, savedView, setFollowed, setGraphFrozen, setShowHome, shineOf, showHome, shownDays, showNoGraphNotice, starMode, starrersBadge, starsReadOnly, starsSettled, starsWon, toggleNote, toggleStar, toggleTakeaway, warmNote } from "./note-pane"\n'
      '// The outline of a shining note\'s yellow label, over its burst, in --wiki-outline: black\n'
@@ -738,16 +738,33 @@ PATCHES = [
       void renderGlobalGraph()
     })
     // Top-right, as a list: what the wiki was written from (Victor, 2026-10-16; a line
-    // along the bottom until 2026-10-21). "Zoom chat": its links and books, since 2026-10-22; "(if any)", as not every day has a Zoom (Victor, 2026-10-23).
+    // along the bottom until 2026-10-21). "Zoom chat": its links and books, since 2026-10-22.
     // "played shorts": the soundboard clips the room heard, linked on YouTube where they were fired (same day).
     // The badge says who wrote the sentences: GPT, since training-summarizer has Sol write them; the list unfolds on hover (Victor, 2026-11-05).
+    // Most telling first: what was said, the notes, the slides; the Zoom chat only on a day
+    // a note cites it, and after the badge's title, when the site was built (Victor, 2026-12-07).
     const sources = document.createElement("div")
     sources.className = "graph-sources"
+    const sourcesTitle = Object.assign(document.createElement("div"), { textContent: "GPT-generated from sources" })
     const sourcesList = document.createElement("ul")
-    for (const source of ["browser history", "opened files", "slides viewed", "notes", "transcription", "Zoom chat (if any)", "played shorts", "screenshots", "internet research"]) {
-      sourcesList.appendChild(Object.assign(document.createElement("li"), { textContent: source }))
-    }
-    sources.append(Object.assign(document.createElement("div"), { textContent: "GPT-generated from sources" }), sourcesList)
+    sources.append(sourcesTitle, sourcesList)
+    void loadWikiMeta(slug).then((meta) => {
+      const list = ["transcription", "notes", "slides viewed", "browser history", "opened files", "screenshots"]
+      if (meta.zoom_chat) list.push("Zoom chat")
+      list.push("played shorts", "internet research")
+      sourcesList.replaceChildren(...list.map((source) => Object.assign(document.createElement("li"), { textContent: source })))
+      const built = meta.built_at ? new Date(meta.built_at) : null
+      if (!built || isNaN(built.getTime())) return
+      const time = built.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+      const today = built.toDateString() === new Date().toDateString()
+      const day = built.toLocaleDateString([], { day: "numeric", month: "short" })
+      const stamp = Object.assign(document.createElement("span"), {
+        className: "graph-sources-built",
+        textContent: ` · ${today ? time : `${day}, ${time}`}`,
+      })
+      stamp.dataset.tip = `Built ${built.toLocaleString()}`
+      sourcesTitle.append(stamp)
+    })
     // Top-left: whose workshop this is - the session's title (the site's, as
     // "AI@Client", from the sidebar's page title) and the trainer (Victor, 2026-10-29).
     const sessionTitle = document.querySelector(".page-title a")?.textContent?.trim()
