@@ -31,7 +31,7 @@ YES_NO_IDK = ["Yes", "No / I don't know"]
 QUESTIONS: list[dict] = [
     {"id": "harness_work", "kind": "multi", "text": "What agent harness do you use **at work**?",
      "options": ["Claude Code or Codex", "GitHub Copilot CLI", "GitHub Copilot Chat in VS Code",
-                 "GitHub Copilot Chat in IntelliJ", "Microsoft M365 Copilot", "Other", "GitHub Copilot",
+                 "GitHub Copilot Chat in IntelliJ, PyCharm, PhpStorm, WebStorm… (JetBrains IDEs)", "Microsoft M365 Copilot", "Other", "GitHub Copilot",
                  "GitHub Copilot Agents in VS Code / Copilot Desktop app", "Cursor", "OpenCode", "Pi", "Orca"],
      # New options are appended, so older answers keep their bits; "order" is how they are shown.
      # "GitHub Copilot" is ticked as the heading itself: the options under it show, inside its box,
