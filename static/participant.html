@@ -227,7 +227,7 @@ aside .nav-item{padding-top:.25rem;padding-bottom:.25rem}
 <script>document.fonts.ready.then(function(){var s=function(){document.body.style.visibility='visible'};if(document.body)s();else document.addEventListener('DOMContentLoaded',s)})</script>
 <script src="/static/emoji-float.js"></script>
 <script defer src="/static/idle-animations.js?v=f39631da"></script>
-<script src="/static/aishare-chart.js?v=727c25a9"></script>
+<script src="/static/aishare-chart.js?v=ef034515"></script>
 <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mammoth@1/mammoth.browser.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/marked@9/marked.min.js"></script>
@@ -1086,6 +1086,7 @@ aside .nav-item{padding-top:.25rem;padding-bottom:.25rem}
 /* The plot opens upward from the slider when the host reveals the answers. */
 .aishare-plot { height: 0; overflow: hidden; transition: height .7s cubic-bezier(.2,.8,.2,1); }
 /* Slider = the chart's x axis: fixed 22px thumb, so x=0/100 sit 11px in from each edge. */
+.aishare-slider.reversed { direction: rtl; }
 .aishare-slider { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 22px; margin: 0; background: transparent; cursor: pointer; }
 /* A range answer (--lo … --hi, fractions) paints that stretch of the track; x of v = 11px + (100% - 22px)·v, as for the thumb. */
 .aishare-slider { --lo: 0; --hi: 0; --track: var(--color-outline-variant, #a9b4b9); --band: var(--aishare-me); }
@@ -6900,11 +6901,11 @@ function _aiShareBuildCard(q) {
   }
   if (q.kind === 'slider') {
     card.innerHTML = head +
-      '<div class="aishare-scale"><span class="aishare-end-l">' + _escHtml(q.low || '0%') + '</span>' +
-        '<span class="aishare-end-r">' + _escHtml(q.high || '100%') + '</span></div>' +
+      '<div class="aishare-scale"><span class="aishare-end-l">' + _escHtml((q.reversed ? q.high : q.low) || (q.reversed ? '100%' : '0%')) + '</span>' +
+        '<span class="aishare-end-r">' + _escHtml((q.reversed ? q.low : q.high) || (q.reversed ? '0%' : '100%')) + '</span></div>' +
       '<div class="aishare-plot"></div>' +
       '<div class="aishare-thumb"><span class="aishare-thumb-val"></span></div>' +
-      '<div class="aishare-track"><input id="aishare-slider-' + q.id + '" class="aishare-slider untouched" type="range" min="0" max="100" step="1" value="50" aria-label="' + _escHtml(q.text.replace(/\*\*/g, '')) + '" /></div>' +
+      '<div class="aishare-track"><input id="aishare-slider-' + q.id + '" class="aishare-slider untouched' + (q.reversed ? ' reversed' : '') + '" type="range" min="0" max="100" step="1" value="50" aria-label="' + _escHtml(q.text.replace(/\*\*/g, '')) + '" /></div>' +
       '<div class="aishare-range-hint"></div>';
     var slider = card.querySelector('input');
     card.querySelector('.aishare-skip').addEventListener('click', function () { _onAiShareSkip(q.id); });
@@ -7061,11 +7062,18 @@ function _aiShareThumbLabel(card, value) {
   }
   _aiShareShowSpan(card, span);
   var v = hint || value === '' ? 50 : value;
-  el.style.left = 'calc(11px + (100% - 22px) * ' + v / 100 + ')';
-  el.style.transform = 'translateX(' + -(25 + v / 2) + '%)';  // centred mid-range, leaning inward near the ends
+  var pos = _aiShareReversed(card) ? 100 - v : v;  // where on the bar, left to right
+  el.style.left = 'calc(11px + (100% - 22px) * ' + pos / 100 + ')';
+  el.style.transform = 'translateX(' + -(25 + pos / 2) + '%)';  // centred mid-range, leaning inward near the ends
 }
 
 // A slider answer as [low, high] — value ± spread, clipped to 0..100 — or null when it is a single value.
+// A mirrored slider (100% at the left edge, 0% at the right): its answers stay 0..100, only the drawing flips.
+function _aiShareReversed(card) {
+  var s = card.querySelector('.aishare-slider');
+  return !!s && s.classList.contains('reversed');
+}
+
 function _aiShareSpan(value, spread) {
   return spread > 0 ? [Math.max(0, value - spread), Math.min(100, value + spread)] : null;
 }
@@ -7073,8 +7081,9 @@ function _aiShareSpan(value, spread) {
 // The range painted on the track, and the line under it saying what a press there does.
 function _aiShareShowSpan(card, span) {
   var slider = card.querySelector('.aishare-slider');
-  slider.style.setProperty('--lo', span ? span[0] / 100 : 0);
-  slider.style.setProperty('--hi', span ? span[1] / 100 : 0);
+  var flip = _aiShareReversed(card);
+  slider.style.setProperty('--lo', span ? (flip ? 100 - span[1] : span[0]) / 100 : 0);
+  slider.style.setProperty('--hi', span ? (flip ? 100 - span[0] : span[1]) / 100 : 0);
   // Committed only: switching the bar over in the middle of the first drag would drop that drag.
   var answered = _aiShareAnswered(card.dataset.q);
   card.querySelector('.aishare-track').classList.toggle('answered', answered);
@@ -7097,13 +7106,14 @@ function _aiShareRangeDrag(card, q, slider) {
   var drag = null;
   var valueAt = function (e) {
     var r = slider.getBoundingClientRect();
-    return Math.max(0, Math.min(100, Math.round((e.clientX - r.left - 11) / Math.max(1, r.width - 22) * 100)));
+    var pos = Math.max(0, Math.min(100, Math.round((e.clientX - r.left - 11) / Math.max(1, r.width - 22) * 100)));
+    return _aiShareReversed(card) ? 100 - pos : pos;
   };
   track.addEventListener('pointerdown', function (e) {
     if (!track.classList.contains('answered') || e.button > 0) return;
     var value = +slider.value;
     var r = slider.getBoundingClientRect();
-    var thumbX = r.left + 11 + (r.width - 22) * value / 100;
+    var thumbX = r.left + 11 + (r.width - 22) * (_aiShareReversed(card) ? 100 - value : value) / 100;
     drag = { thumb: Math.abs(e.clientX - thumbX) <= 18, id: e.pointerId };
     try { track.setPointerCapture(e.pointerId); } catch (err) { /* synthetic pointer */ }
     slider.focus({ preventScroll: true });
@@ -7174,7 +7184,7 @@ function _aiShareUpdateCard(card, q) {
     if (shown) {
       // The curve sits right over the slider: x=0/100 at the thumb centres.
       var plotH = Math.round(Math.max(140, Math.min(280, window.innerHeight * 0.28)));
-      AiShareChart.render({ plot: plot }, res.values, { me: answered ? mine : null, spans: res.spans, inset: 11, height: plotH,
+      AiShareChart.render({ plot: plot }, res.values, { me: answered ? mine : null, reversed: !!q.reversed, spans: res.spans, inset: 11, height: plotH,
         id: 'pax-' + q.id, label: q.text, future: q.future, futureLink: q.future_link });
     } else if (window.AiShareChart) {
       AiShareChart.reset({ plot: plot });

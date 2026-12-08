@@ -168,6 +168,7 @@ class AiShareQuestion(BaseModel):
                                        # a multi without one has no ❤️ and shows its options as "**Key**: detail"
     low: str | None = None             # slider: label at 0%
     high: str | None = None            # slider: label at 100%
+    reversed: bool | None = None       # slider: drawn mirrored, 100% at the left edge and 0% at the right (answers stay 0..100)
     future: int | None = None          # slider: from here on the curve is painted green
     future_link: AiShareLink | None = None  # slider: a link under the green slice's % label (the prophecy behind it)
     links: list[AiShareLink] | None = None  # turns each `text` inside the question text into a link

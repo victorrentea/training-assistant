@@ -13,6 +13,7 @@
  *   opts.height  plot height in px
  *   opts.id      unique per chart on the page (gradient ids)
  *   opts.label   aria-label of the chart
+ *   opts.reversed (optional) mirror the x axis: 100% at the left edge, 0% at the right
  *   opts.future  (optional) from this % on the curve is painted green
  *   opts.futureLink  (optional) {text, url} — a link under the green slice's % label; "\n" breaks its text
  *
@@ -97,7 +98,7 @@
     var plotH = opts.height || 220;
     var inset = opts.inset || 12;
     var pw = W - 2 * inset;
-    var X = function (v) { return inset + (v / 100) * pw; };
+    var X = function (v) { return inset + ((opts.reversed ? 100 - v : v) / 100) * pw; };
     var H = TOP + plotH;
     var y0 = H;                    // baseline = bottom edge of the plot = the axis
     var first = !st.ys;
@@ -157,7 +158,7 @@
       var avgG = el('g', { class: animate && first ? 'aishare-avg' : '' }, svg);
       el('line', { x1: X(avg), x2: X(avg), y1: 16, y2: y0, stroke: 'var(--aishare-text)', 'stroke-width': 1.2, 'stroke-dasharray': '5 4', 'stroke-opacity': 0.7 }, avgG);
       // Say what the dashed line is: the running average of everyone's answers.
-      var al = el('text', { x: Math.max(X(0) + 30, Math.min(X(100) - 30, X(avg))), y: 11, 'text-anchor': 'middle', fill: 'var(--aishare-text)',
+      var al = el('text', { x: Math.max(Math.min(X(0), X(100)) + 30, Math.min(Math.max(X(0), X(100)) - 30, X(avg))), y: 11, 'text-anchor': 'middle', fill: 'var(--aishare-text)',
         'font-size': 12, 'font-weight': 700, 'pointer-events': 'none' }, avgG);
       al.textContent = 'avg ' + Math.round(avg) + '%';
     }
@@ -169,7 +170,7 @@
     var clusters = [];
     values.forEach(function (v) {
       var c = clusters[clusters.length - 1];
-      if (c && X(v) - X(c.values[0]) < MERGE_PX) c.values.push(v);
+      if (c && Math.abs(X(v) - X(c.values[0])) < MERGE_PX) c.values.push(v);
       else clusters.push({ values: [v] });
     });
     // A merged dot is bigger, so neighbours can still touch: fold those too.
@@ -177,7 +178,7 @@
     function rad(c) { return c.values.length > 1 ? 10 : 7; }
     for (var ci = 1; ci < clusters.length; ci++) {
       var a = clusters[ci - 1], b = clusters[ci];
-      if (cx(b) - cx(a) < rad(a) + rad(b) + 2) {
+      if (Math.abs(cx(b) - cx(a)) < rad(a) + rad(b) + 2) {
         a.values = a.values.concat(b.values);
         clusters.splice(ci, 1);
         ci = Math.max(0, ci - 2);

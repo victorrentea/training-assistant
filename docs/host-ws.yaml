@@ -206,6 +206,10 @@ components:
                   nullable: true
                   type: string
                   description: "slider: label at 100%"
+                reversed:
+                  nullable: true
+                  type: boolean
+                  description: "slider: drawn mirrored, 100% at the left edge and 0% at the right"
                 future:
                   nullable: true
                   type: integer

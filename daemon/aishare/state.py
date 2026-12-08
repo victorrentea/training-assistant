@@ -72,7 +72,7 @@ QUESTIONS: list[dict] = [
      "future_link": {"text": "½ of devs worldwide\nby end of 2026",
                      "url": "https://www.youtube.com/watch?v=wc8FBhQtdsA&t=2405s"}},
     {"id": "review", "kind": "slider", "text": "How much of that code do you review **at work**? (percentage of lines read)",
-     "low": "0% – None 🙈/💪", "high": "100% – Every line 🔍"},
+     "low": "0% – None 🙈/💪", "high": "100% – Every line 🔍", "reversed": True},
     {"id": "devex_pain", "kind": "ranking", "text": "DevEx: What burns your ⏱️ time, 🧠 brain or 😡 emotions?",
      # "Key: detail" — the key is shown in bold; items participants add follow the same rule.
      "options": ["Code Review: waiting / performing", "Meetings: too many / too long",

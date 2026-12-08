@@ -2663,6 +2663,11 @@ components:
           - type: string
           - type: 'null'
           title: High
+        reversed:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Reversed
         future:
           anyOf:
           - type: integer

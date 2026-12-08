@@ -2682,7 +2682,7 @@ function _renderEngagementPopover() {
         block.dataset.q = q.id;
         block.innerHTML = `<div class="aishare-host-block-head"><span>${(q.links || []).reduce((html, l) => html.replace(escHtml(l.text), `<a href="${escHtml(l.url)}" target="_blank" rel="noopener">${escHtml(l.text)}</a>`), aiShareTitleHtml(q.text))}</span><span class="aishare-host-block-count"></span></div>` +
           (q.kind === 'ranking' ? '<div class="aishare-host-rank"></div>' : q.kind === 'slider'
-            ? `<div class="aishare-scale"><span class="aishare-end-l">${escHtml(q.low || '0%')}</span><span class="aishare-end-r">${escHtml(q.high || '100%')}</span></div><div class="aishare-plot"></div>`
+            ? `<div class="aishare-scale"><span class="aishare-end-l">${escHtml((q.reversed ? q.high : q.low) || (q.reversed ? '100%' : '0%'))}</span><span class="aishare-end-r">${escHtml((q.reversed ? q.low : q.high) || (q.reversed ? '0%' : '100%'))}</span></div><div class="aishare-plot"></div>`
             : `<div class="aishare-bars${q.kind === 'multi' ? ' multi' : ''}">${(q.host_options ? q.host_options.map((_, i) => i) : q.order || q.options.map((_, i) => i)).map(i => [(q.host_options || q.options)[i], i]).map(([o, i]) => `<div class="aishare-bar" data-i="${i}"><span class="aishare-bar-label">${escHtml(o)}</span><span class="aishare-bar-track"><span class="aishare-bar-fill"></span></span><span class="aishare-bar-count"></span>${q.kind === 'multi' ? '<span class="aishare-bar-hearts"></span>' : ''}</div>`).join('')}</div>` +
               (q.other_option != null ? '<div class="aishare-others"></div>' : ''));
         if (q.kind === 'ranking') {
@@ -2707,7 +2707,7 @@ function _renderEngagementPopover() {
           `</div>`).join('');
       } else if (q.kind === 'slider') {
         AiShareChart.render({ plot: block.querySelector('.aishare-plot') }, res.values || [],
-          { axis: true, spans: res.spans, inset: 11, id: 'host-' + q.id, label: q.text, future: q.future, futureLink: q.future_link, height: plotH });
+          { axis: true, reversed: !!q.reversed, spans: res.spans, inset: 11, id: 'host-' + q.id, label: q.text, future: q.future, futureLink: q.future_link, height: plotH });
       } else {
         let counts = res.counts || [];
         if (q.host_options) {
