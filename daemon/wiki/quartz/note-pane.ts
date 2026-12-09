@@ -907,12 +907,97 @@ function tellParent(msg: { type: string; [key: string]: unknown }) {
   if (embedded) window.parent.postMessage(msg, window.location.origin)
 }
 
+// The graph's menu (patch-graph.py builds it), for the participant page around an
+// embedded wiki: there the menu is hidden (custom.scss) and the page lists the same
+// entries under its sidebar's Wiki row, sending each click back (Victor, 2026-12-09).
+// Sent again whenever an entry shows, hides, is ticked or changes its text.
+let mirrored: HTMLElement | null = null
+const menuWatch = new MutationObserver(() => queueMenu())
+let menuQueued = false
+
+function queueMenu() {
+  if (menuQueued) return
+  menuQueued = true
+  setTimeout(() => {
+    menuQueued = false
+    sendMenu()
+  }, 30)
+}
+
+// What a click on an entry lands on: its checkbox, the button inside it, or itself.
+function menuTarget(el: HTMLElement): HTMLElement | null {
+  const inner = el.querySelector<HTMLElement>("input[type=checkbox], button")
+  return inner ?? (el.matches("button, a") ? el : null)
+}
+
+function sendMenu() {
+  if (!mirrored?.isConnected) return
+  const items = [...mirrored.children].flatMap((child) => {
+    const el = child as HTMLElement
+    if (!el.dataset.menu || el.hidden) return []
+    const base = { id: el.dataset.menu, icon: el.dataset.icon }
+    if (el instanceof HTMLDetailsElement) {
+      return [{
+        ...base,
+        label: el.querySelector("summary")?.textContent?.trim() ?? "",
+        lead: el.querySelector(".graph-sources-lead")?.textContent ?? "",
+        children: [...el.querySelectorAll("li")].map((li) => ({
+          label: li.textContent ?? "",
+          go: li.querySelector<HTMLElement>("a")?.dataset.go,
+        })),
+      }]
+    }
+    const target = menuTarget(el)
+    const box = target instanceof HTMLInputElement ? target : null
+    return [{
+      ...base,
+      // Without the glyph the pill starts with: the sidebar's row has an icon instead.
+      label: el.dataset.label ?? (el.textContent ?? "").trim().replace(/^[^\p{L}\p{N}]+/u, ""),
+      tip: el.dataset.tip ?? target?.dataset.tip,
+      checked: box ? box.checked : undefined,
+      clickable: target !== null,
+      tone: el.className,
+    }]
+  })
+  tellParent({ type: "wiki-menu", items })
+}
+
+export function mirrorMenu(menu: HTMLElement) {
+  if (!embedded) return
+  menuWatch.disconnect()
+  mirrored = menu
+  menuWatch.observe(menu, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["hidden", "class"] })
+  menu.addEventListener("change", queueMenu)
+  queueMenu()
+}
+
+// A source in the menu's "How is this generated?" that the participant page shows: its
+// tab there - in the page around an embedded wiki, in a new tab from the wiki alone.
+const SOURCE_TABS: Record<string, string> = { notes: "notes", "seen-slides": "slides", links: "summary", shorts: "summary", files: "files" }
+
+export function goToSource(where: string) {
+  if (embedded) return tellParent({ type: "wiki-source", go: where })
+  const siteRoot = document.querySelector<HTMLScriptElement>('script[src$="postscript.js"]')?.src ?? location.href
+  window.open(new URL(`../${SOURCE_TABS[where] ?? ""}?go=${where}`, siteRoot).href, "_blank")
+}
+
 // From the participant page: the note the trainer has open now (null: none, or the
 // follower unticked Follow). Only ringed, never opened: the follower keeps exploring
 // the graph and reading their own notes (Victor, 2026-10-16).
 window.addEventListener("message", (e) => {
   if (!embedded || e.source !== window.parent || e.origin !== window.location.origin) return
   const msg = e.data
+  // The participant page's copy of the graph's menu: a click on one of its rows, or
+  // the page asking for the menu again (see mirrorMenu above).
+  if (msg?.type === "wiki-menu-click") {
+    const el = [...(mirrored?.children ?? [])].find((c) => (c as HTMLElement).dataset.menu === msg.id) as HTMLElement | undefined
+    if (el && !el.hidden) menuTarget(el)?.click()
+    return
+  }
+  if (msg?.type === "wiki-menu-request") {
+    sendMenu()
+    return
+  }
   // The notes the trainer starred (see "Key takeaways" below), on load and on change.
   if (msg?.type === "wiki-takeaways") {
     if (Array.isArray(msg.slugs)) applyTakeaways(msg.slugs.filter((s: unknown) => typeof s === "string"))

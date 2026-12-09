@@ -461,7 +461,7 @@ PATCHES = [
      'import "./tooltip.js"\n'
      'import { BadgeColors, EditPencil, NoteBadge, loadBadges, loadWikiMeta, makeBadge } from "./graph-badges"\n'
      'import { COMET_MS, DotShine, FLASH_MS, TakeawayColors, TakeawayMark, CHEVRON_HIT_RADIUS, baselineOf, drawAim, drawChevrons, drawComet, drawFlash, framingPan, hoverGlow, nextStarCue } from "./graph-takeaway"\n'
-     'import { PaneGraph, connectGraph, dayFilter, disconnectGraph, dotSeen, dotShine, graphDrew, graphFrozen, greyPastDays, isEdited, isFollowed, isSeen, noteDays, onHostMachine, doneBadge, resetSeen, roundBadge, saveView, savedView, setFollowed, setGraphFrozen, setShowHome, shineOf, showHome, shownDays, showNoGraphNotice, starMode, starrersBadge, starsReadOnly, starsSettled, starsWon, toggleNote, toggleStar, toggleTakeaway, warmNote } from "./note-pane"\n'
+     'import { PaneGraph, connectGraph, dayFilter, disconnectGraph, dotSeen, goToSource, mirrorMenu, dotShine, graphDrew, graphFrozen, greyPastDays, isEdited, isFollowed, isSeen, noteDays, onHostMachine, doneBadge, resetSeen, roundBadge, saveView, savedView, setFollowed, setGraphFrozen, setShowHome, shineOf, showHome, shownDays, showNoGraphNotice, starMode, starrersBadge, starsReadOnly, starsSettled, starsWon, toggleNote, toggleStar, toggleTakeaway, warmNote } from "./note-pane"\n'
      '// The outline of a shining note\'s yellow label, over its burst, in --wiki-outline: black\n'
      '// on dark, the page colour on light. Every other\n'
      '// label has the same outline, invisible: an outline widens the text, and a label\n'
@@ -705,6 +705,9 @@ PATCHES = [
     const reset = document.createElement("button")
     reset.className = "graph-reset"
     reset.textContent = "⟲ Reset layout"
+    reset.dataset.tip = "Dragged dots and zoom back to where the graph opened"
+    // Only while the graph is not frozen: frozen, no dot can have been dragged (Victor, 2026-12-09).
+    reset.hidden = graphFrozen()
     reset.addEventListener("click", () => {
       saveView(null) // back to fitting the whole graph in the window
       cleanupGlobalGraphs()
@@ -730,29 +733,52 @@ PATCHES = [
     // Right of Home: forget which notes were read here, so every dot is white again.
     const resetSeenPill = document.createElement("button")
     resetSeenPill.className = "graph-reset graph-reset-seen"
-    resetSeenPill.textContent = "↺ Reset seen"
+    resetSeenPill.textContent = "↺ Reset seen nodes"
     resetSeenPill.dataset.tip = "Mark every note unread again, on this browser"
     resetSeenPill.addEventListener("click", () => {
       resetSeen()
       cleanupGlobalGraphs()
       void renderGlobalGraph()
     })
-    // Top-right, as a list: what the wiki was written from (Victor, 2026-10-16; a line
-    // along the bottom until 2026-10-21). "Zoom chat": its links and books, since 2026-10-22.
-    // "played shorts": the soundboard clips the room heard, linked on YouTube where they were fired (same day).
-    // The badge says who wrote the sentences: GPT, since training-summarizer has Sol write them; the list unfolds on hover (Victor, 2026-11-05).
-    // Most telling first: what was said, the notes, the slides; the Zoom chat only on a day
-    // a note cites it, and after the badge's title, when the site was built (Victor, 2026-12-07).
-    const sources = document.createElement("div")
+    // Last in the menu, folded until clicked: what the wiki was written from (top-right,
+    // unfolding on hover, until 2026-12-09; a line along the bottom until 2026-10-21).
+    // The summary says who wrote the sentences: GPT, since training-summarizer has Sol
+    // write them, and when the site was built. Most telling first: what was said, the
+    // notes, the slides; the Zoom chat only on a day a note cites it. A source the
+    // participant page shows is a link to it there (note-pane.ts goToSource).
+    const sources = document.createElement("details")
     sources.className = "graph-sources"
-    const sourcesTitle = Object.assign(document.createElement("div"), { textContent: "GPT-generated from sources" })
+    const sourcesTitle = Object.assign(document.createElement("summary"), { textContent: "How is this generated?" })
+    const sourcesLead = Object.assign(document.createElement("div"), { className: "graph-sources-lead", textContent: "GPT-generated from:" })
     const sourcesList = document.createElement("ul")
-    sources.append(sourcesTitle, sourcesList)
+    sources.append(sourcesTitle, sourcesLead, sourcesList)
+    const listSources = (zoomChat: boolean) => {
+      const list: [string, string?][] = [
+        ["the voice transcription"],
+        ["the written notes (.txt)", "notes"],
+        ["slides viewed", "seen-slides"],
+        ["any web page opened during training", "links"],
+        ["opened files from Git", "files"],
+        ["screenshots"],
+      ]
+      if (zoomChat) list.push(["Zoom chat"])
+      list.push(["played shorts 🤣", "shorts"], ["fact-checked vs Internet"])
+      sourcesList.replaceChildren(...list.map(([source, where]) => {
+        const li = document.createElement("li")
+        if (!where || location.protocol === "file:") return Object.assign(li, { textContent: source })
+        const a = Object.assign(document.createElement("a"), { textContent: source, href: "#" })
+        a.dataset.go = where
+        a.addEventListener("click", (e) => {
+          e.preventDefault()
+          goToSource(where)
+        })
+        li.append(a)
+        return li
+      }))
+    }
+    listSources(false)
     void loadWikiMeta(slug).then((meta) => {
-      const list = ["transcription", "notes", "slides viewed", "browser history", "opened files", "screenshots"]
-      if (meta.zoom_chat) list.push("Zoom chat")
-      list.push("played shorts", "internet research")
-      sourcesList.replaceChildren(...list.map((source) => Object.assign(document.createElement("li"), { textContent: source })))
+      listSources(!!meta.zoom_chat)
       const built = meta.built_at ? new Date(meta.built_at) : null
       if (!built || isNaN(built.getTime())) return
       const time = built.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
@@ -775,77 +801,74 @@ PATCHES = [
     // Last of the pills that are always there: Freeze graph (note-pane.ts graphFrozen),
     // ticked unless the reader unticked it. The dots stay where they are either way;
     // unticked, they can be dragged and the graph is drawn every frame again.
-    const freeze = checkboxPill("graph-reset graph-freeze", "Freeze graph", graphFrozen(), (on) => {
+    const freeze = checkboxPill("graph-reset graph-freeze", "Freeze graph (save CPU)", graphFrozen(), (on) => {
       setGraphFrozen(on)
+      reset.hidden = on
       keepLayout = true
       cleanupGlobalGraphs()
       keepLayout = false
       void renderGlobalGraph()
     })
     freeze.dataset.tip = "The dots stand still, so the graph is drawn only when it has something to show: easier on your laptop. Untick to drag them around."
-    container.append(title, reset, home, resetSeenPill, freeze, sources)
+    // All of them one under the other, a menu down the left edge (Victor, 2026-12-09 - a
+    // row of pills along the bottom until then, which a narrow window cut off). Reset
+    // layout comes after Freeze graph, the tick that decides whether it shows. Embedded,
+    // the participant page lists them under its sidebar's Wiki row instead
+    // (note-pane.ts mirrorMenu): `as` names each one there, with its icon and label.
+    const menu = document.createElement("nav")
+    menu.className = "graph-menu"
+    const as = <T extends HTMLElement>(el: T, id: string, icon: string, label?: string) => {
+      Object.assign(el.dataset, { menu: id, icon })
+      if (label) el.dataset.label = label
+      return el
+    }
+    menu.append(
+      as(home, "home", "home"),
+      as(resetSeenPill, "reset-seen", "restart_alt", "Reset seen nodes"),
+      as(freeze, "freeze", "ac_unit"),
+      as(reset, "reset-layout", "refresh", "Reset layout"),
+    )
+    container.append(title, menu)
     // Only on the trainer's machine, right of Home: the notes he opens here are the ones
     // his participants' Follow rings in yellow (Victor, 2026-10-16), while ticked: unticked,
     // he browses without them seeing (Victor, 2026-10-29).
     if (onHostMachine()) {
       const followed = checkboxPill("graph-followed", "Followed by participants", isFollowed(), setFollowed)
       followed.dataset.tip = "Ticked, the note you open here is ringed in yellow for everyone who ticks Follow"
-      container.append(followed)
+      menu.append(as(followed, "followed", "my_location"))
     }
     // After the pills on the left: the wiki to take home (daemon/wiki/downloads.py) -
     // the site as it looks, to open from disk, and the vault for Obsidian, a
     // pair: "⤓ HTML" "⤓ for Obsidian" (Victor, 2026-10-23). The files sit in the site's downloads/ folder, next to its script.
     const siteRoot = document.querySelector<HTMLScriptElement>('script[src$="postscript.js"]')?.src ?? location.href
-    const downloads = document.createElement("div")
-    downloads.className = "graph-downloads"
-    for (const [label, file, tip] of [
+    // Not in a downloaded copy opened from disk: it has no downloads/ of its own.
+    for (const [label, file, tip] of location.protocol === "file:" ? [] : [
       ["⤓ HTML", "wiki-site.zip", "This wiki as you see it, to open from disk: unzip, then open index.html"],
       ["⤓ for Obsidian", "wiki-obsidian.zip", "The notes as Markdown, a vault to open in Obsidian; stars in each note's frontmatter"],
     ]) {
-      const a = Object.assign(document.createElement("a"), { className: "graph-reset", textContent: label })
+      const a = Object.assign(document.createElement("a"), { className: "graph-reset graph-download", textContent: label })
       a.href = new URL(`downloads/${file}`, siteRoot).href
       a.download = file
       a.dataset.tip = tip
-      downloads.append(a)
+      menu.append(as(a, file, "download", `Download ${label.slice(2)}`))
     }
-    // Not in a downloaded copy opened from disk: it has no downloads/ of its own.
-    if (location.protocol !== "file:") container.append(downloads)
     // Last in the row: how many participants starred at least one note, confetti each
     // time one more does, to draw in the rest of the room (note-pane.ts; Victor, 2026-11-09).
     const starrers = starrersBadge()
-    container.append(starrers)
+    menu.append(as(starrers, "starrers", "star"))
     // The trainer's only, after it: how many clicked Done (🏁) looking through the wiki -
     // a count of users, so it sits next to the starrers (note-pane.ts doneBadge).
     const done = doneBadge()
-    container.append(done)
+    menu.append(as(done, "done", "flag"))
     // The trainer's only, after it: whether the room sees everyone's stars or only their
     // own (note-pane.ts roundBadge).
     const round = roundBadge()
-    container.append(round)
+    menu.append(as(round, "round", "visibility"))
     // After it, where the trainer looks while picking: the days the graph shows, for a
     // wiki of two days or more, known once the notes' index has loaded (note-pane.ts).
     const day = dayFilter([])
-    container.append(day)
-    // On a desktop the bottom-left pills sit one after the other, 10px apart, whichever
-    // of them there are; a phone's stylesheet lays them out along the top instead.
-    const placePills = () => {
-      if (innerWidth < 900) return
-      let left = 13 // 0.8rem
-      for (const pill of [reset, home, resetSeenPill, freeze, ...container.querySelectorAll<HTMLElement>(".graph-followed"), downloads, starrers, done, round]) {
-        if (!pill.isConnected || pill.hidden) continue
-        pill.style.left = `${left}px`
-        left += pill.offsetWidth + 10
-      }
-      day.style.left = `${left}px`
-    }
-    // Again whenever these change size: the starrers show up with the first star, the 🏁
-    // pill with them (unwatched, it sat over the left end - Victor, 2026-11-18), the day
-    // pill once the index has loaded, and a participant's only while one day shows.
-    const pillsResized = new ResizeObserver(placePills)
-    pillsResized.observe(starrers)
-    pillsResized.observe(done)
-    pillsResized.observe(round)
-    pillsResized.observe(day)
+    menu.append(day, as(sources, "sources", "info"))
+    mirrorMenu(menu)
     void fetchData.then((index) => {
       const wikiDays = new Set(Object.values(index).flatMap((details) => noteDays(details.content)))
       dayFilter([...wikiDays].sort((a, b) => a - b))

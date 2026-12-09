@@ -422,14 +422,46 @@ body {
   --wiki-sources-fade: 0.4;
 }
 
-// Bottom-left of the full graph (patch-graph.py): back to the layout it opened with.
+// The full graph's menu (patch-graph.py): its actions one under the other down the left
+// edge, under the session's title, all as wide as the widest (Victor, 2026-12-09 - a row
+// of pills along the bottom until then, which a narrow window cut off).
+.graph-menu {
+  position: absolute;
+  left: 0.8rem;
+  top: 3.3rem;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.4rem;
+
+  > * {
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  // After the entries' own display, which would otherwise outrank the attribute.
+  > [hidden] {
+    display: none !important;
+  }
+}
+
+// In the participant page's Wiki tab the menu is listed in the page's sidebar, under
+// its Wiki row (note-pane.ts mirrorMenu). Only the days the graph shows stay here,
+// bottom-left: the trainer's toggles for them are more than a sidebar row.
+.wiki-embedded .graph-menu {
+  top: auto;
+  bottom: 0.7rem;
+
+  > :not(.graph-day) {
+    display: none !important;
+  }
+}
+
+// An entry of the menu, e.g. Reset layout: back to the layout the graph opened with.
 // Grey until hovered, then the text colour (white on dark): no purple on the wiki
 // any more (Victor, 2026-10-23).
 .graph-reset {
-  position: absolute;
-  left: 0.8rem;
-  bottom: 0.7rem;
-  z-index: 1;
   padding: 0.3rem 0.7rem;
   border-radius: 999px;
   font-family: var(--bodyFont);
@@ -445,20 +477,9 @@ body {
   }
 }
 
-// The two downloads, right after the last pill on the left (patch-graph.py places
-// them): pills like Reset layout, side by side.
-.graph-downloads {
-  position: absolute;
-  left: 13.9rem;
-  bottom: 0.7rem;
-  z-index: 1;
-  display: flex;
-  gap: 0.5rem;
-
-  .graph-reset {
-    position: static;
-    text-decoration: none;
-  }
+// The two downloads are links.
+.graph-download {
+  text-decoration: none;
 }
 
 // The pills with a checkbox (patch-graph.py): the box before the label, sized to it.
@@ -477,10 +498,8 @@ body {
   }
 }
 
-// Right of Reset layout: shows or hides the Home dot; lit while ticked.
+// Shows or hides the Home dot; lit while ticked.
 .graph-home {
-  left: 8.6rem;
-
   input:checked {
     border-color: var(--dark);
     background-color: var(--dark);
@@ -496,8 +515,6 @@ body {
 // (note-pane.ts graphFrozen). Ticked from the start, so it stays as quiet as the pills
 // around it: only its box says it is on.
 .graph-freeze {
-  left: 20.5rem;
-
   input:checked {
     border-color: var(--wiki-quiet);
     background-color: var(--wiki-quiet);
@@ -512,10 +529,6 @@ body {
 // Right of Home, on the trainer's machine only (patch-graph.py): ticked, the notes opened
 // here are followed. In the yellow of the ring his followers see; grey while unticked.
 .graph-followed {
-  position: absolute;
-  left: 13.9rem;
-  bottom: 0.7rem;
-  z-index: 1;
   padding: 0.3rem 0.7rem;
   border-radius: 999px;
   font-family: var(--bodyFont);
@@ -589,9 +602,6 @@ body {
 // Last in the bottom row of the full graph (note-pane.ts, placed by patch-graph.py): how
 // many participants starred a note, in the takeaway gold like the pill above.
 .graph-starrers {
-  position: absolute;
-  bottom: 0.7rem;
-  z-index: 1;
   padding: 0.3rem 0.7rem;
   border-radius: 999px;
   font-family: var(--bodyFont);
@@ -611,9 +621,6 @@ body {
 // After it, on the trainer's graph only (note-pane.ts roundBadge): whether the room sees
 // everyone's stars, a toggle, and how many participants clicked Done (🏁).
 .graph-round {
-  position: absolute;
-  bottom: 0.7rem;
-  z-index: 1;
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -656,9 +663,6 @@ body {
 // Right after the starrers, on the trainer's graph only (note-pane.ts doneBadge): how many
 // participants clicked Done (🏁). Its own pill, in the same neutral style as the round one.
 .graph-done {
-  position: absolute;
-  bottom: 0.7rem;
-  z-index: 1;
   padding: 0.3rem 0.7rem;
   border-radius: 999px;
   font-family: var(--bodyFont);
@@ -764,66 +768,79 @@ body {
 // projector (Victor, 2026-10-19). Faded as a whole until hovered, so it doesn't
 // compete with the graph (Victor, 2026-10-23).
 .graph-sources {
-  position: absolute;
-  right: 0.9rem;
-  top: 0;
-  z-index: 1;
-  white-space: nowrap;
   font-family: var(--bodyFont);
-  font-size: 0.72rem;
-  line-height: 1.45;
-  color: var(--dark);
-  opacity: var(--wiki-sources-fade);
-  transition: opacity 0.2s;
-  // Zoomed in, labels and dots run under it.
-  padding: 0.2rem 0.6rem 0.25rem;
-  border: 1px solid var(--lightgray);
-  border-top: none;
-  border-radius: 0 0 0.5rem 0.5rem;
+  font-size: 0.8rem;
+  color: var(--wiki-quiet);
   background: color-mix(in srgb, var(--light) 85%, transparent);
+  border: 1px solid var(--lightgray);
+  border-radius: 1rem;
 
-  // A collapsible's arrow: > while folded, turning to v as the list unfolds.
-  > div::before {
-    content: "";
-    display: inline-block;
-    width: 0.32rem;
-    height: 0.32rem;
-    margin: 0 0.4rem 0.08rem 0.05rem;
-    border-right: 1.5px solid currentColor;
-    border-bottom: 1.5px solid currentColor;
-    transform: rotate(-45deg);
-    transition: transform 0.2s;
+  summary {
+    padding: 0.3rem 0.7rem;
+    cursor: pointer;
+    list-style: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    // A collapsible's arrow: > while folded, turning to v as the list unfolds.
+    &::before {
+      content: "";
+      display: inline-block;
+      width: 0.32rem;
+      height: 0.32rem;
+      margin: 0 0.45rem 0.08rem 0.05rem;
+      border-right: 1.5px solid currentColor;
+      border-bottom: 1.5px solid currentColor;
+      transform: rotate(-45deg);
+      transition: transform 0.2s;
+    }
   }
 
-  // Folded to nothing, so it takes no clicks off the graph; max-height to animate it.
+  &:hover,
+  &[open] {
+    color: var(--dark);
+  }
+
+  &:hover {
+    border-color: var(--dark);
+  }
+
+  &[open] summary::before {
+    transform: rotate(45deg);
+  }
+
+  .graph-sources-lead {
+    padding: 0 0.7rem;
+  }
+
   ul {
-    max-height: 0;
-    margin: 0;
-    padding-left: 1rem;
-    overflow: hidden;
-    transition: max-height 0.2s, margin-top 0.2s;
+    margin: 0.1rem 0 0.5rem;
+    padding: 0 0.8rem 0 1.9rem;
+    line-height: 1.5;
   }
 
   li {
     margin: 0;
   }
 
+  // A source the participant page shows (note-pane.ts goToSource): a link to it there.
+  a {
+    color: inherit;
+    font-weight: inherit;
+    text-decoration: underline;
+    text-decoration-color: var(--wiki-quiet);
+    text-underline-offset: 0.15em;
+
+    &:hover {
+      text-decoration-color: currentColor;
+    }
+  }
+
   // When the site was built, after the title: how fresh the wiki is (builder.py wiki-meta.json).
   .graph-sources-built {
     opacity: 0.7;
-  }
-
-  &:hover {
-    opacity: 1;
-
-    > div::before {
-      transform: rotate(45deg);
-    }
-
-    ul {
-      max-height: 18rem;
-      margin-top: 0.15rem;
-    }
   }
 }
 
@@ -832,9 +849,6 @@ body {
 // "Days: 1 2", each number a round toggle, filled while its notes show (Victor,
 // 2026-11-10); a participant's only says which days show.
 .graph-day {
-  position: absolute;
-  bottom: 0.7rem;
-  z-index: 1;
   padding: 0.3rem 0.7rem;
   border-radius: 999px;
   font-family: var(--bodyFont);
@@ -922,7 +936,6 @@ body {
 // at all selects while the popover is dragged (note-pane.ts dragByHead).
 .graph-sources,
 .graph-reset,
-.graph-downloads,
 .note-peek-close,
 .note-peek-unseen,
 .note-peek-star,
@@ -930,54 +943,33 @@ body.peek-dragging {
   user-select: none;
 }
 
-:root[saved-theme="dark"] .graph-sources {
-  color: #fff;
-}
-
-// Left of the Follow pill the participant page floats over the wiki's top-right corner:
-// under it, the unfolded list would run behind the pill.
-.wiki-embedded .graph-sources {
-  right: 8rem;
-}
-
-// Under 900px the participant page's emoji bar and feedback card float over the bottom
-// of the wiki: the pills move to its top-left corner (a note popover keeps that band
-// free), and are thumb-sized.
+// A phone, the wiki on its own: the menu is a band of thumb-sized pills along the top
+// (a note popover keeps that band free), with only what fits there.
 @media (max-width: 899px) {
-  .graph-reset {
+  .graph-menu {
     top: 0.6rem;
-    bottom: auto;
+    right: 0.8rem;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .graph-reset,
+  .graph-followed {
     min-height: 2.5rem;
     padding: 0.45rem 0.9rem;
     font-size: 0.9rem;
   }
 
-  .graph-home {
-    left: 9.9rem;
-  }
-
   // No room on a phone's top band for them (a phone's graph stays frozen).
-  .graph-reset-seen,
-  .graph-freeze {
-    display: none;
-  }
-
-  .graph-followed {
-    top: 0.6rem;
-    bottom: auto;
-    left: 15.9rem;
-    padding: 0.6rem 0.9rem;
-    font-size: 0.9rem;
-  }
-
-  // No room on a phone: the emoji bar takes the bottom, the pills the top.
-  .graph-session-title,
-  .graph-sources,
-  .graph-downloads,
-  .graph-starrers,
-  .graph-done,
-  .graph-day,
-  .graph-day.graph-day-host {
+  .graph-menu > .graph-reset-seen,
+  .graph-menu > .graph-freeze,
+  .graph-menu > .graph-download,
+  .graph-menu > .graph-sources,
+  .graph-menu > .graph-starrers,
+  .graph-menu > .graph-done,
+  .graph-menu > .graph-day,
+  .graph-session-title {
     display: none;
   }
 
