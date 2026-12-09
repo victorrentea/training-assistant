@@ -151,3 +151,17 @@ def handle_build_materials_zip(data: dict, config) -> None:
         post_multipart(url, body, boundary, config)
     except (urllib.error.URLError, OSError) as exc:
         log.error("materials", f"Session zip upload failed: {exc}")
+        if file_part is not None:
+            _report_upload_failure(url, session_id, str(exc), config)
+
+
+def _report_upload_failure(url: str, session_id: str, reason: str, config) -> None:
+    """A big archive can time out on a slow uplink; a few bytes of error usually still
+    get through, and they release the participants Railway holds waiting for this build."""
+    body, boundary = build_multipart(
+        {"session_id": session_id, "error": f"Upload failed: {reason}"}, None
+    )
+    try:
+        post_multipart(url, body, boundary, config)
+    except (urllib.error.URLError, OSError) as exc:
+        log.error("materials", f"Could not report the failed upload either: {exc}")

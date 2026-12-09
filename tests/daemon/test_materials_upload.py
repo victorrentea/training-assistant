@@ -152,3 +152,22 @@ def test_handler_adds_the_offline_site_and_writes_the_drive_copy(tmp_path, monke
     assert "interact/offline-data.js" in names
     assert "interact.zip" not in names
     assert (tmp_path / "interact.zip").is_file()
+
+
+def test_failed_upload_is_reported_so_railway_stops_waiting(tmp_path, monkeypatch):
+    import urllib.error
+
+    (tmp_path / "ai-summary.md").write_text("summary", encoding="utf-8")
+    bodies = []
+
+    def _fake_post(url, body, boundary, config):
+        bodies.append(body)
+        if b'name="file"' in body:
+            raise urllib.error.URLError("The write operation timed out")
+
+    monkeypatch.setattr("daemon.materials.upload.post_multipart", _fake_post)
+    handle_build_materials_zip({"session_id": "e2etst"}, _config(tmp_path))
+
+    assert len(bodies) == 2
+    assert b'name="error"' in bodies[1]
+    assert b"write operation timed out" in bodies[1]

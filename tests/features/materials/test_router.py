@@ -269,3 +269,21 @@ def test_malformed_decks_field_still_stores_the_archive():
 
     assert upload.status_code == 200
     assert _zip_names(response.content) == ["ai-summary.md"]
+
+
+def test_unanswered_build_is_dropped_so_the_next_click_asks_again(monkeypatch):
+    """Regression (2026-12-09): the daemon's upload timed out, the build never
+    resolved, and every later click waited on that dead build for weeks."""
+    pushed = []
+
+    async def _fake_push(msg):
+        pushed.append(msg)
+        return True
+
+    monkeypatch.setattr(materials, "push_to_daemon", _fake_push)
+    monkeypatch.setattr(materials, "BUILD_TIMEOUT_S", 0.2)
+    with TestClient(app) as client:
+        assert client.get("/e2etst/api/materials/zip").status_code == 503
+        assert client.get("/e2etst/api/materials/zip").status_code == 503
+
+    assert len(pushed) == 2  # the second click asked the daemon again

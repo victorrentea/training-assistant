@@ -167,19 +167,25 @@ async def request_build() -> str | None:
     `_pending_refresh` in railway/features/slides/router.py.
     """
     global _pending_build
-    if _pending_build is not None and not _pending_build.done():
-        return await asyncio.wait_for(asyncio.shield(_pending_build), timeout=BUILD_TIMEOUT_S)
-
-    loop = asyncio.get_running_loop()
-    _pending_build = loop.create_future()
     pending = _pending_build
-    sent = await push_to_daemon(
-        {"type": MSG_BUILD_MATERIALS_ZIP, "session_id": state.session_id or ""}
-    )
-    if not sent:
-        resolve_pending_build("Trainer not connected")
-        return "Trainer not connected"
-    return await asyncio.wait_for(asyncio.shield(pending), timeout=BUILD_TIMEOUT_S)
+    if pending is None or pending.done():
+        pending = asyncio.get_running_loop().create_future()
+        _pending_build = pending
+        sent = await push_to_daemon(
+            {"type": MSG_BUILD_MATERIALS_ZIP, "session_id": state.session_id or ""}
+        )
+        if not sent:
+            resolve_pending_build("Trainer not connected")
+            return "Trainer not connected"
+    try:
+        return await asyncio.wait_for(asyncio.shield(pending), timeout=BUILD_TIMEOUT_S)
+    except asyncio.TimeoutError:
+        # A build the daemon never answers (its upload timed out, it restarted
+        # mid-build) must not hold every later click hostage until Railway
+        # restarts: drop it, so the next request asks the daemon again.
+        if _pending_build is pending:
+            resolve_pending_build(f"Build timed out after {BUILD_TIMEOUT_S:.0f}s")
+        raise
 
 
 @public_router.get("/api/materials/zip", operation_id="get_materials_zip")
