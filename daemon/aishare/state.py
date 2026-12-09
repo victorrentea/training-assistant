@@ -53,9 +53,12 @@ QUESTIONS: list[dict] = [
      "options": YES_NO_IDK},
     {"id": "mcp", "kind": "choice", "text": "Ever used an MCP?", "options": YES_NO_IDK},
     # No hint, so no ❤️: options read "Key: detail", the key in bold (like the ranking's items).
+    # Allure TestOps: traces requirements to test cases, as regulators ask in safety-critical domains (eHealth, aviation).
     {"id": "tools", "kind": "multi", "text": "What tools are available to your agent **at work**?",
-     "options": ["Issue tracker: Jira, Linear, GitHub Issues, Azure DevOps", "Build: GitHub, GitLab, Bitbucket", "Confluence / Wiki",
-                 "Browser: via Playwright…", "Metrics, Logs, Database", "Meeting transcripts", "Email", "Chat / Slack"]},
+     "options": ["Issue tracker: Jira, Linear, GitHub Issues, Azure DevOps, Allure TestOps", "Build: GitHub, GitLab, Bitbucket",
+                 "Confluence / Wiki", "Browser: via Playwright…", "Metrics, Logs, Database", "Meeting transcripts", "Email",
+                 "Chat / Slack"],
+     "option_links": [{"text": "Allure TestOps", "url": "https://qameta.io/allure-testops/"}]},
     {"id": "skill", "kind": "choice", "text": "Created/updated a skill?", "options": YES_NO},
     {"id": "plugins", "kind": "choice", "text": "Have you installed agent plugins from a team/company marketplace on an internal git?",
      "links": [{"text": "agent plugins", "url": "https://agent-plugins.org"}],
