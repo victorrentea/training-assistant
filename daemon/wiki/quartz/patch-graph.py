@@ -760,6 +760,8 @@ PATCHES = [
         ["any web page opened during training", "links"],
         ["opened files from Git", "files"],
         ["screenshots"],
+        ["the agenda (.docx)"],
+        ["questions asked to the agent by voice"],
       ]
       if (zoomChat) list.push(["Zoom chat"])
       list.push(["played shorts 🤣", "shorts"], ["fact-checked vs Internet"])
