@@ -93,7 +93,8 @@ QUESTIONS: list[dict] = [
              "after: push the 🤖-generated summary on git"],
          "Bureaucracy: slow processes, lack of permissions…": ["🤖 drafts emails against the corporate friction"],
          "Tech debt: legacy code, lack of tests": [
-             "🤖-generated tests", "have 🤖 test the new/old systems side-by-side", "give 🤖 one migrated module / flow as the example to follow"],
+             "🤖-generated tests", "have 🤖 test the new/old systems side-by-side", "give 🤖 one migrated module / flow as the example to follow",
+             "syntax-based refactoring tools like [OpenRewrite](https://docs.openrewrite.org)"],
          "Requirements: unclear / ever-changing": ["/grill-me with PO ± DEV", "comment on a .md in a draft PR", "vibe-prototype together"],
          "Context switching": ["keep focus on critical sessions", "carefully dose your brain stamina",
                                "separate deep-thinking from quick multi-tasking timeframes",
