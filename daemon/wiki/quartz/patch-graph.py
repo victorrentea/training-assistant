@@ -461,7 +461,7 @@ PATCHES = [
      'import "./tooltip.js"\n'
      'import { BadgeColors, EditPencil, NoteBadge, loadBadges, loadWikiMeta, makeBadge } from "./graph-badges"\n'
      'import { COMET_MS, DotShine, FLASH_MS, TakeawayColors, TakeawayMark, CHEVRON_HIT_RADIUS, baselineOf, drawAim, drawChevrons, drawComet, drawFlash, framingPan, hoverGlow, nextStarCue } from "./graph-takeaway"\n'
-     'import { PaneGraph, connectGraph, dayFilter, disconnectGraph, dotSeen, goToSource, dotShine, graphDrew, graphFrozen, greyPastDays, isEdited, isFollowed, isSeen, noteDays, onHostMachine, doneBadge, resetSeen, roundBadge, saveView, savedView, setFollowed, setGraphFrozen, setShowHome, shineOf, showHome, shownDays, showNoGraphNotice, starMode, starrersBadge, starsReadOnly, starsSettled, starsWon, toggleNote, toggleStar, toggleTakeaway, warmNote } from "./note-pane"\n'
+     'import { PaneGraph, connectGraph, dayFilter, disconnectGraph, dotSeen, goToSource, dotShine, graphDrew, graphFrozen, greyPastDays, isEdited, isFollowed, isSeen, noteDays, onHostMachine, doneBadge, resetSeen, roundBadge, saveView, savedView, setFollowed, setGraphFrozen, setShowHome, shineOf, showHome, showNoGraphNotice, starMode, starrersBadge, starsReadOnly, starsSettled, starsWon, toggleNote, toggleStar, toggleTakeaway, warmNote } from "./note-pane"\n'
      '// The outline of a shining note\'s yellow label, over its burst, in --wiki-outline: black\n'
      '// on dark, the page colour on light. Every other\n'
      '// label has the same outline, invisible: an outline widens the text, and a label\n'
@@ -739,9 +739,9 @@ PATCHES = [
       cleanupGlobalGraphs()
       void renderGlobalGraph()
     })
-    // Last in the menu, folded until clicked: when the site was built, "Generated at 18:26"
-    // ("How is this generated? · 18:26" until 2026-12-11), unfolding into what the wiki was
-    // written from (top-right, unfolding on hover, until 2026-12-09; a line along the
+    // Last in the menu, folded until clicked: "Sources" ("How is this generated? · 18:26",
+    // then "Generated at 18:26", until 2026-12-11), unfolding into what the wiki was
+    // written from, and under it when the site was built, "Generated on 11 Dec, 18:26" (top-right, unfolding on hover, until 2026-12-09; a line along the
     // bottom until 2026-10-21). The list says who wrote the sentences: GPT, since
     // training-summarizer has Sol write them. Most telling first: what was said, the
     // notes, the slides; the Zoom chat only on a day a note cites it. A source the
@@ -751,7 +751,8 @@ PATCHES = [
     const sourcesTitle = Object.assign(document.createElement("summary"), { textContent: "Sources" })
     const sourcesLead = Object.assign(document.createElement("div"), { className: "graph-sources-lead", textContent: "GPT-generated from:" })
     const sourcesList = document.createElement("ul")
-    sources.append(sourcesTitle, sourcesLead, sourcesList)
+    const sourcesBuilt = Object.assign(document.createElement("div"), { className: "graph-sources-built" })
+    sources.append(sourcesTitle, sourcesLead, sourcesList, sourcesBuilt)
     const listSources = (zoomChat: boolean) => {
       const list: [string, string?][] = [
         ["the voice transcription"],
@@ -784,9 +785,8 @@ PATCHES = [
       const built = meta.built_at ? new Date(meta.built_at) : null
       if (!built || isNaN(built.getTime())) return
       const time = built.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-      const today = built.toDateString() === new Date().toDateString()
       const day = built.toLocaleDateString([], { day: "numeric", month: "short" })
-      sourcesTitle.textContent = `Generated ${today ? "at" : `${day},`} ${time}`
+      sourcesBuilt.textContent = `Generated on ${day}, ${time}`
     })
     // Top-left: whose workshop this is - the session's title (the site's, as
     // "AI@Client", from the sidebar's page title) and the trainer (Victor, 2026-10-29).
@@ -799,7 +799,7 @@ PATCHES = [
     // ticked unless the reader unticked it. The dots stay where they are either way;
     // unticked, they can be dragged and the graph is drawn every frame again. Why to
     // keep it ticked, only on hover (Victor, 2026-12-11: "(save CPU)" was in the label).
-    const freeze = checkboxPill("graph-reset graph-freeze", "Freeze graph", graphFrozen(), (on) => {
+    const freeze = checkboxPill("graph-reset graph-freeze", "Freeze graph (CPU--)", graphFrozen(), (on) => {
       setGraphFrozen(on)
       reset.hidden = on
       keepLayout = true
@@ -837,11 +837,11 @@ PATCHES = [
     // own (note-pane.ts roundBadge).
     const round = roundBadge()
     menu.append(round)
-    // After it, where the trainer looks while picking: the days the graph shows, for a
-    // wiki of two days or more, known once the notes' index has loaded (note-pane.ts).
+    // After it, for a wiki of two days or more (known once the notes' index has loaded):
+    // the trainer's "Dim previous days" (note-pane.ts dayFilter).
     const day = dayFilter([])
     menu.append(day)
-    // Near the bottom, right above "Generated at" (Victor, 2026-12-11 - after the
+    // Near the bottom, right above "Sources" (Victor, 2026-12-11 - after the
     // settings until then): the wiki to take home (daemon/wiki/downloads.py) -
     // the site as it looks, to open from disk, and the vault for Obsidian, a
     // pair: "⤓ HTML" "⤓ for Obsidian" (Victor, 2026-10-23). The files sit in the site's downloads/ folder, next to its script.
@@ -986,28 +986,19 @@ PATCHES = [
   if (isGlobal) connectGraph(paneGraph)
 """),
     # Home off (the default): the full graph leaves out its dot and every edge to it.
-    # The days the trainer ticked (note-pane.ts shownDays): only those days' notes stay,
-    # and those without a day, like Home (Victor, 2026-11-10).
     ("""  const links: SimpleLinkData[] = []
   const tags: SimpleSlug[] = []
 """,
      """  if (graph.classList.contains("global-graph-container") && !showHome()) {
     data.delete("Home" as SimpleSlug)
   }
-  const onlyDays = shownDays()
-  if (graph.classList.contains("global-graph-container") && onlyDays.length > 0) {
-    for (const [id, details] of [...data]) {
-      const taught = noteDays(details.content)
-      if (taught.length > 0 && !taught.some((d) => onlyDays.includes(d))) data.delete(id)
-    }
-  }
   // Two days or more on the full graph: the notes taught only before the latest of them
   // shine grey, not gold (graph-takeaway.ts setPast; Victor, 2026-11-17) - unless the
-  // trainer unticked "grey earlier" by the days (note-pane.ts greyPastDays; 2026-11-20).
+  // trainer unticked "Dim previous days" (note-pane.ts greyPastDays; 2026-11-20).
   const pastDay = new Set<string>()
   if (graph.classList.contains("global-graph-container")) {
     const taughtOn = new Map([...data].map(([id, details]) => [id, noteDays(details.content)]))
-    const litDays = new Set(onlyDays.length > 0 ? onlyDays : [...taughtOn.values()].flat())
+    const litDays = new Set([...taughtOn.values()].flat())
     const latest = Math.max(...litDays)
     if (litDays.size >= 2 && greyPastDays()) {
       for (const [id, taught] of taughtOn) if (taught.length > 0 && !taught.includes(latest)) pastDay.add(id)

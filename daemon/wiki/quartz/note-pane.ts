@@ -930,7 +930,7 @@ window.addEventListener("message", (e) => {
   }
   // The days the trainer shows on the graph (see "The days on the graph" below).
   if (msg?.type === "wiki-day") {
-    applyDays(parseDays(msg.days), msg.grey_past !== false)
+    applyDays(msg.grey_past !== false)
     return
   }
   // The participants' stars (see "Participants' stars" below).
@@ -1105,25 +1105,20 @@ function fetchTakeaways() {
 }
 
 // ── The days on the graph ──
-// A two-day wiki crowds the graph past reading: the trainer ticks the days he talks
-// about, and every graph keeps only those days' notes, his and his participants' alike
-// (Victor, 2026-11-10):
-//   trainer's wiki (the "Days: 1 2" pill, dayFilter) → POST 127.0.0.1:1234/wiki/day →
-//   daemon (kept in the session snapshot) → `wiki_day` broadcast → each participant
-//   page → postMessage("wiki-day") → here → "wikidaychange" → patch-graph.py re-renders.
-// A wiki in a tab of its own asks for them with the takeaways, as often.
-let shown: number[] = [] // the days ticked, sorted; none: every day
+// Every graph shows every day's notes. On a wiki of two days or more the trainer's
+// "Dim previous days" box has the notes taught only on an earlier day shine grey, not
+// gold, so today's stars stand out (Victor, 2026-11-20); unticked, every star is gold.
+// His for everyone (Victor, 2026-12-11 - until then he also ticked which days the graph
+// showed, "Days: 1 2", which never helped; the daemon still keeps a `days` list, always
+// sent empty now):
+//   trainer's wiki (dimPreviousDaysBox) → POST 127.0.0.1:1234/wiki/day → daemon (kept in
+//   the session snapshot) → `wiki_day` broadcast → each participant page →
+//   postMessage("wiki-day") → here → "wikidaychange" → patch-graph.py re-renders.
+// A wiki in a tab of its own asks for it with the takeaways, as often.
 let daysChangedAt = 0 // the trainer's last click: an older answer must not undo it
-const dayPill = Object.assign(document.createElement("div"), { className: "graph-day", hidden: true })
+const dayPill = Object.assign(document.createElement("label"), { className: "graph-day", hidden: true })
 let days: number[] = [] // every day the wiki has notes of
-// The trainer's tick in the same pill (Victor, 2026-11-20): while two days or more show,
-// the notes of the earlier ones shine grey, today's gold (patch-graph.py pastDay);
-// unticked, every star shines gold. His for everyone, like the days.
 let greyPast = true
-
-export function shownDays(): number[] {
-  return shown
-}
 
 export function greyPastDays(): boolean {
   return greyPast
@@ -1138,63 +1133,40 @@ export function noteDays(content: string | undefined): number[] {
   return [...found].sort((a, b) => a - b)
 }
 
-function applyDays(next: number[], grey: boolean = greyPast) {
-  const sorted = [...new Set(next)].sort((a, b) => a - b)
-  if (sorted.join() === shown.join() && grey === greyPast) return
-  shown = sorted
+function applyDays(grey: boolean) {
+  if (grey === greyPast) return
   greyPast = grey
   showDayFilter()
   document.dispatchEvent(new CustomEvent<{}>("wikidaychange", { detail: {} }))
 }
 
-function parseDays(value: unknown): number[] {
-  return Array.isArray(value) ? value.filter((d): d is number => Number.isInteger(d) && d >= 1) : []
-}
-
-// Each day toggles on its own (Victor, 2026-11-10 - it was "Day 1 · Day 2 · Both").
-// The last day lit stays lit: a graph of no day at all shows nothing. Every day lit is
-// sent as none, so a day added later to the wiki shows too.
-function toggleDay(d: number) {
+function sendGreyPast(grey: boolean) {
   if (!onHostMachine()) return
-  const lit = shown.length ? shown : days
-  const next = lit.includes(d) ? lit.filter((x) => x !== d) : [...lit, d]
-  if (next.length === 0) return
-  sendDays(next.length >= days.length ? [] : next, greyPast)
-}
-
-function toggleGreyPast() {
-  if (!onHostMachine()) return
-  sendDays(shown, !greyPast)
-}
-
-function sendDays(sent: number[], grey: boolean) {
-  const before = shown
-  const greyBefore = greyPast
+  const before = greyPast
   daysChangedAt = Date.now()
-  applyDays(sent, grey)
+  applyDays(grey)
   fetch(`${HOST_DAEMON}/wiki/day`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ days: sent, grey_past: grey }),
+    body: JSON.stringify({ days: [], grey_past: grey }),
   })
     .then((res) => (res.ok ? res.json() : Promise.reject(new Error(`${res.status}`))))
-    .then((json: { days?: unknown; grey_past?: unknown }) => applyDays(parseDays(json.days), json.grey_past !== false))
-    .catch(() => applyDays(before, greyBefore)) // not saved: the graph goes back
+    .then((json: { grey_past?: unknown }) => applyDays(json.grey_past !== false))
+    .catch(() => applyDays(before)) // not saved: the graph goes back
 }
 
 function fetchDays() {
   const asked = Date.now()
   fetch(new URL("wiki/day", participantApi()))
     .then((res) => (res.ok ? res.json() : null))
-    .then((json: { days?: unknown; grey_past?: unknown } | null) => {
-      if (json && asked > daysChangedAt) applyDays(parseDays(json.days), json.grey_past !== false)
+    .then((json: { grey_past?: unknown } | null) => {
+      if (json && asked > daysChangedAt) applyDays(json.grey_past !== false)
     })
     .catch(() => {})
 }
 
-// In the bottom row of the full graph, only for a wiki of two days or more. The trainer
-// gets one pill, "Days: 1 2", each number lit while its notes show; a participant only
-// reads which days show, and nothing while the graph shows them all.
+// In the trainer's menu, for a wiki of two days or more (its days known once the notes'
+// index has loaded): "Dim previous days" and its box.
 export function dayFilter(wikiDays: number[]): HTMLElement {
   days = wikiDays
   showDayFilter()
@@ -1202,36 +1174,10 @@ export function dayFilter(wikiDays: number[]): HTMLElement {
 }
 
 function showDayFilter() {
-  const host = onHostMachine()
-  dayPill.hidden = days.length < 2 || (!host && shown.length === 0)
-  dayPill.classList.toggle("graph-day-host", host)
-  if (!host) {
-    const which = shown.join(", ")
-    dayPill.textContent = shown.length === 1 ? `Day ${which} only` : `Days ${which} only`
-    return
-  }
-  const lit = shown.length ? shown : days
-  dayPill.replaceChildren(
-    "Days:",
-    ...days.map((d) => {
-      const on = lit.includes(d)
-      const button = Object.assign(document.createElement("button"), { className: "graph-day-toggle", textContent: `${d}` })
-      button.classList.toggle("on", on)
-      button.addEventListener("click", () => toggleDay(d))
-      return button
-    }),
-    greyPastBox(),
-  )
-}
-
-// Right of the day numbers, in the trainer's pill: "☑ grey earlier", whether the notes
-// of the earlier days shine grey or gold on every graph (Victor, 2026-11-20).
-function greyPastBox(): HTMLElement {
-  const label = Object.assign(document.createElement("label"), { className: "graph-day-grey" })
+  dayPill.hidden = days.length < 2 || !onHostMachine()
   const box = Object.assign(document.createElement("input"), { type: "checkbox", checked: greyPast })
-  box.addEventListener("change", () => toggleGreyPast())
-  label.append(Object.assign(document.createElement("span"), { textContent: "grey earlier" }), box)
-  return label
+  box.addEventListener("change", () => sendGreyPast(box.checked))
+  dayPill.replaceChildren(Object.assign(document.createElement("span"), { textContent: "Dim previous days" }), box)
 }
 
 // ── Participants' stars ──

@@ -476,7 +476,8 @@ body {
 .graph-home,
 .graph-freeze,
 .graph-followed,
-.graph-round {
+.graph-round,
+.graph-day {
   display: flex;
   align-items: center;
   gap: 0.35rem;
@@ -820,91 +821,11 @@ body {
   }
 }
 
-// Last in the bottom row of the full graph (note-pane.ts dayFilter, placed by
-// patch-graph.py): the workshop days the graph shows. The trainer's is one pill,
-// "Days: 1 2", each number a round toggle, filled while its notes show (Victor,
-// 2026-11-10); a participant's only says which days show.
-.graph-day {
-  padding: 0.3rem 0.7rem;
-  border-radius: 999px;
-  font-family: var(--bodyFont);
-  font-size: 0.8rem;
-  white-space: nowrap;
-  color: var(--dark);
-  background: var(--light);
-  border: 1px solid var(--dark);
-  user-select: none;
-
-  &.graph-day-host {
-    display: flex;
-    align-items: center;
-    gap: 0.3rem;
-    padding: 0.15rem 0.25rem 0.15rem 0.7rem;
-    color: var(--wiki-quiet);
-    border-color: var(--lightgray);
-  }
-
-  // After the trainer's flex, which would otherwise outrank it.
-  &[hidden],
-  &.graph-day-host[hidden] {
-    display: none;
-  }
-}
-
-// The trainer's "grey earlier" tick, right of the day numbers (note-pane.ts greyPastBox).
-.graph-day-grey {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-  margin: 0 0.4rem 0 0.35rem;
-  padding-left: 0.5rem;
-  border-left: 1px solid var(--lightgray);
-  cursor: pointer;
-
-  &:hover {
-    color: var(--dark);
-  }
-
-  // Quartz's own checkbox, quiet like Freeze graph's: ticked by default.
-  input {
-    margin: 0;
-    transform: none;
-    cursor: pointer;
-  }
-
-  input:checked {
-    border-color: var(--wiki-quiet);
-    background-color: var(--wiki-quiet);
-  }
-
-  &:hover input:checked {
-    border-color: var(--dark);
-    background-color: var(--dark);
-  }
-}
-
-.graph-day-toggle {
-  width: 1.45rem;
-  height: 1.45rem;
-  padding: 0;
-  border-radius: 50%;
-  font: inherit;
-  font-weight: 600;
-  color: var(--wiki-quiet);
-  background: none;
-  border: 1px solid var(--lightgray);
-  cursor: pointer;
-
-  &:hover {
-    color: var(--dark);
-    border-color: var(--dark);
-  }
-
-  &.on {
-    color: var(--light);
-    background: var(--dark);
-    border-color: var(--dark);
-  }
+// The trainer's "Dim previous days" (note-pane.ts dayFilter), for a wiki of two days or
+// more: earlier days' stars grey, not gold. Quiet like Freeze graph: ticked by default.
+.graph-day input:checked {
+  border-color: var(--wiki-quiet);
+  background-color: var(--wiki-quiet);
 }
 
 // The menu as a panel (Victor, 2026-12-11: "not separate bubbles, a sidebar coming out
@@ -980,23 +901,7 @@ body {
       }
     }
 
-    // The trainer's days: the numbers on one line, "grey earlier" under them.
-    > .graph-day-host {
-      flex-wrap: wrap;
-      justify-content: flex-start;
-      gap: 0.3rem;
-      padding: 0.28rem 0.75rem 0.28rem 0.85rem;
-    }
-
-    .graph-day-grey {
-      flex-basis: 100%;
-      justify-content: space-between;
-      margin: 0.15rem 0 0;
-      padding: 0;
-      border-left: none;
-    }
-
-    // Last, under a line: "Generated at 18:26", unfolding into the sources.
+    // Last, under a line: "Sources", unfolding into them and when the site was built.
     > .graph-sources {
       display: block;
       margin-top: 0.3rem;
@@ -1021,6 +926,12 @@ body {
       li {
         margin: 0.1rem 0;
         line-height: 1.3;
+      }
+
+      .graph-sources-built {
+        padding: 0 0.75rem 0.45rem 0.85rem;
+        font-size: 0.75rem;
+        opacity: 0.8;
       }
     }
   }
