@@ -243,15 +243,15 @@ var _myUUID = (function() {
   if (sid) TabLease.claimPage(TabLease.leaseKey('pax', sid, _myUUID));
 })();
 </script>
-<script src="/static/reactions-bar.js?v=89e2268f"></script>
-<script src="/static/reactions-float.js?v=6c9ba545"></script>
+<script src="/static/reactions-bar.js?v=c7a8ab54"></script>
+<script src="/static/reactions-float.js?v=ead24cfd"></script>
 <script defer src="/static/idle-animations.js?v=f39631da"></script>
 <script src="/static/aishare-chart.js?v=ef034515"></script>
 <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mammoth@1/mammoth.browser.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/marked@9/marked.min.js"></script>
 <link rel="stylesheet" href="/static/vendor/tailwind.css"/>
-<link rel="stylesheet" href="/static/reactions-bar.css?v=dd65e075"/>
+<link rel="stylesheet" href="/static/reactions-bar.css?v=8b88110d"/>
 <style>
         body { font-family: 'Manrope', sans-serif; }
         .material-symbols-outlined {
@@ -4667,6 +4667,7 @@ function _toggleFloatingReactions() {
     bar: _emojiBarEl(),
     sessionId: _sessionId,
     title: 'Interact reactions',
+    heading: 'React to Victor',
     onChange: function (open) {
       var btn = document.getElementById('rx-float-btn');
       if (btn) {

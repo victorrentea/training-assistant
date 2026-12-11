@@ -214,6 +214,8 @@ function renderEmojiBar(catalog) {
 var EMOJI_HOLD_MS = 300;          // touch: holding this long opens the stack
 var EMOJI_HOVER_GRACE_MS = 220;   // mouse: crossing the gap to the stack keeps it open
 var EMOJI_TAP_SLOP_PX = 12;       // touch: a finger drifting further is not a tap
+var EMOJI_SWITCH_INTENT_MS = 90;  // floating window: hovering another base this long switches the stack
+function _inFloatingWindow(el) { return el.ownerDocument.documentElement.classList.contains('rx-pip'); }
 var _openEmojiGroup = null;
 // A touch press is handled entirely by the pointer handlers below; the click the
 // browser synthesises after it must not send a second emoji.
@@ -259,11 +261,22 @@ function _wireEmojiGroup(group) {
   if (hasStack) {
     // Mouse: hovering the base (or the open stack — it is a child of the group)
     // shows the stack; leaving hides it after a short grace, like a menu.
+    // In the floating window (html.rx-pip, static/reactions-float.js) the stack shows in a
+    // column beside the bases and stays until another base is hovered; a short pause before
+    // switching lets the mouse cut across a neighbour's base on its way to the stack.
     group.addEventListener('pointerenter', function(e) {
-      if (e.pointerType === 'mouse') _openEmojiStack(group);
+      if (e.pointerType !== 'mouse') return;
+      clearTimeout(group._openTimer);
+      if (_inFloatingWindow(group) && _openEmojiGroup && _openEmojiGroup !== group) {
+        group._openTimer = setTimeout(function() { _openEmojiStack(group); }, EMOJI_SWITCH_INTENT_MS);
+      } else {
+        _openEmojiStack(group);
+      }
     });
     group.addEventListener('pointerleave', function(e) {
       if (e.pointerType !== 'mouse') return;
+      clearTimeout(group._openTimer);
+      if (_inFloatingWindow(group)) return;
       clearTimeout(group._closeTimer);
       group._closeTimer = setTimeout(function() { _closeEmojiStack(group); }, EMOJI_HOVER_GRACE_MS);
     });
@@ -274,6 +287,7 @@ function _wireEmojiGroup(group) {
       if (t && t.matches && t.matches(':focus-visible')) _openEmojiStack(group);
     });
     group.addEventListener('focusout', function(e) {
+      if (_inFloatingWindow(group)) return;
       if (!group.contains(e.relatedTarget) && !group.matches(':hover')) _closeEmojiStack(group);
     });
   }
