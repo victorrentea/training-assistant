@@ -822,22 +822,8 @@ PATCHES = [
     // his participants' Follow rings in yellow (Victor, 2026-10-16), while ticked: unticked,
     // he browses without them seeing (Victor, 2026-10-29).
     if (onHostMachine()) {
-      const followed = checkboxPill("graph-followed", "Followed by participants", isFollowed(), setFollowed)
+      const followed = checkboxPill("graph-followed", "Follow me", isFollowed(), setFollowed)
       menu.append(followed)
-    }
-    // After the pills on the left: the wiki to take home (daemon/wiki/downloads.py) -
-    // the site as it looks, to open from disk, and the vault for Obsidian, a
-    // pair: "⤓ HTML" "⤓ for Obsidian" (Victor, 2026-10-23). The files sit in the site's downloads/ folder, next to its script.
-    const siteRoot = document.querySelector<HTMLScriptElement>('script[src$="postscript.js"]')?.src ?? location.href
-    // Not in a downloaded copy opened from disk: it has no downloads/ of its own.
-    for (const [label, file] of location.protocol === "file:" ? [] : [
-      ["⤓ HTML", "wiki-site.zip"],
-      ["⤓ for Obsidian", "wiki-obsidian.zip"],
-    ]) {
-      const a = Object.assign(document.createElement("a"), { className: "graph-reset graph-download", textContent: label })
-      a.href = new URL(`downloads/${file}`, siteRoot).href
-      a.download = file
-      menu.append(a)
     }
     // Last in the row: how many participants starred at least one note, confetti each
     // time one more does, to draw in the rest of the room (note-pane.ts; Victor, 2026-11-09).
@@ -854,7 +840,23 @@ PATCHES = [
     // After it, where the trainer looks while picking: the days the graph shows, for a
     // wiki of two days or more, known once the notes' index has loaded (note-pane.ts).
     const day = dayFilter([])
-    menu.append(day, sources)
+    menu.append(day)
+    // Near the bottom, right above "Generated at" (Victor, 2026-12-11 - after the
+    // settings until then): the wiki to take home (daemon/wiki/downloads.py) -
+    // the site as it looks, to open from disk, and the vault for Obsidian, a
+    // pair: "⤓ HTML" "⤓ for Obsidian" (Victor, 2026-10-23). The files sit in the site's downloads/ folder, next to its script.
+    const siteRoot = document.querySelector<HTMLScriptElement>('script[src$="postscript.js"]')?.src ?? location.href
+    // Not in a downloaded copy opened from disk: it has no downloads/ of its own.
+    for (const [label, file] of location.protocol === "file:" ? [] : [
+      ["⤓ HTML", "wiki-site.zip"],
+      ["⤓ for Obsidian", "wiki-obsidian.zip"],
+    ]) {
+      const a = Object.assign(document.createElement("a"), { className: "graph-reset graph-download", textContent: label })
+      a.href = new URL(`downloads/${file}`, siteRoot).href
+      a.download = file
+      menu.append(a)
+    }
+    menu.append(sources)
     void fetchData.then((index) => {
       const wikiDays = new Set(Object.values(index).flatMap((details) => noteDays(details.content)))
       dayFilter([...wikiDays].sort((a, b) => a - b))

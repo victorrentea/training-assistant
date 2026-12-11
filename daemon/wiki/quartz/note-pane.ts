@@ -1428,12 +1428,12 @@ if (!embedded) {
 // own stars and clicks Done once through; his graph shows every star and "🏁 N done".
 // His toggle then shows everyone's stars to everyone; hiding them again starts a new
 // round, the 🏁 count from zero (Victor, 2026-11-12):
-//   trainer: the "🙈 Stars private" pill → POST 127.0.0.1:1234/wiki/reveal → daemon →
+//   trainer: the "Stars shared" box → POST 127.0.0.1:1234/wiki/reveal → daemon →
 //   `wiki_stars` broadcast (counts only once revealed) → each participant page → here.
 //   participant: Done → postMessage("wiki-done") → the page around the wiki → POST
 //   /api/participant/wiki/done; from a tab of its own, straight to the daemon.
 let roundChangedAt = 0 // the trainer's or the participant's last click: older polls must not undo it
-const roundPill = Object.assign(document.createElement("div"), { className: "graph-round", hidden: true })
+const roundPill = Object.assign(document.createElement("label"), { className: "graph-round", hidden: true })
 const doneButton = Object.assign(document.createElement("button"), { className: "graph-done-button", hidden: true })
 doneButton.addEventListener("click", () => toggleDone(!doneMine))
 
@@ -1443,7 +1443,7 @@ export function roundBadge(): HTMLElement {
   return roundPill
 }
 
-// Its own pill, right after "users starring" (patch-graph.py places it): how many
+// Its own pill, right after "people starring" (patch-graph.py places it): how many
 // participants clicked Done (🏁) looking through the wiki. A count of users, so it
 // sits with them, not inside the stars toggle. The trainer's only.
 const donePill = Object.assign(document.createElement("div"), { className: "graph-done", hidden: true })
@@ -1475,13 +1475,11 @@ function showRound() {
   const mode = starMode()
   roundPill.hidden = mode !== "trainer"
   if (mode === "trainer") {
-    const toggle = Object.assign(document.createElement("button"), {
-      className: "graph-round-toggle",
-      textContent: revealed ? "👀 Stars shared" : "🙈 Stars private",
-    })
-    toggle.classList.toggle("on", revealed)
-    toggle.addEventListener("click", () => toggleRevealed(!revealed))
-    roundPill.replaceChildren(toggle)
+    // "Stars shared" and a box, like the menu's other settings (Victor, 2026-12-11 - a
+    // "👀 Stars shared" / "🙈 Stars private" button until then).
+    const box = Object.assign(document.createElement("input"), { type: "checkbox", checked: revealed })
+    box.addEventListener("change", () => toggleRevealed(box.checked))
+    roundPill.replaceChildren(Object.assign(document.createElement("span"), { textContent: "Stars shared" }), box)
   }
   showDone()
   // A participant's Done, bottom-right, while the stars are still private.
@@ -1603,7 +1601,7 @@ export function starrersBadge(): HTMLElement {
 }
 
 function showStarrers() {
-  starrersPill.textContent = `★\uFE0E ${starrers} ${starrers === 1 ? "user" : "users"} starring`
+  starrersPill.textContent = `★\uFE0E ${starrers} ${starrers === 1 ? "person" : "people"} starring`
   starrersPill.hidden = starrers === 0
   if (!starrersKnown) return
   const before = starrersShown

@@ -475,7 +475,8 @@ body {
 // The pills with a checkbox (patch-graph.py): the box before the label, sized to it.
 .graph-home,
 .graph-freeze,
-.graph-followed {
+.graph-followed,
+.graph-round {
   display: flex;
   align-items: center;
   gap: 0.35rem;
@@ -626,7 +627,7 @@ body {
 
   // One border, the pill's (Victor, 2026-11-12 - the toggle had its own inside it);
   // gold while everyone's stars show, like the starrers next to it.
-  &:has(.graph-round-toggle.on) {
+  &:has(input:checked) {
     color: var(--wiki-takeaway-text);
     border-color: var(--wiki-takeaway);
   }
@@ -638,16 +639,6 @@ body {
   &[hidden] {
     display: none;
   }
-}
-
-.graph-round-toggle {
-  padding: 0;
-  font: inherit;
-  font-weight: 600;
-  color: inherit;
-  background: none;
-  border: none;
-  cursor: pointer;
 }
 
 // Right after the starrers, on the trainer's graph only (note-pane.ts doneBadge): how many
@@ -979,14 +970,14 @@ body {
       border: none;
     }
 
+    // "Stars shared": ticked in the gold of the stars, like Follow me.
     > .graph-round {
-      padding: 0;
-    }
+      cursor: pointer;
 
-    .graph-round-toggle {
-      flex: 1;
-      padding: 0.28rem 0.75rem 0.28rem 0.85rem;
-      text-align: left;
+      input:checked {
+        border-color: var(--wiki-takeaway);
+        background-color: var(--wiki-takeaway);
+      }
     }
 
     // The trainer's days: the numbers on one line, "grey earlier" under them.
