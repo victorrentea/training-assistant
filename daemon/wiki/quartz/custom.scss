@@ -504,7 +504,7 @@ body {
 }
 
 // After Reset seen (patch-graph.py places it): the dots stand still and can't be dragged
-// (note-pane.ts graphFrozen). Ticked from the start, so it stays as quiet as the pills
+// (note-pane.ts graphFrozen) unless "Dynamic Graph" is ticked; ticked, it stays as quiet as the pills
 // around it: only its box says it is on.
 .graph-freeze {
   input:checked {
@@ -821,8 +821,8 @@ body {
   }
 }
 
-// The trainer's "Dim previous days" (note-pane.ts dayFilter), for a wiki of two days or
-// more: earlier days' stars grey, not gold. Quiet like Freeze graph: ticked by default.
+// The trainer's "White previous days" (note-pane.ts dayFilter), for a wiki of two days or
+// more: earlier days' stars grey, not gold. Quiet when ticked, like Dynamic Graph.
 .graph-day input:checked {
   border-color: var(--wiki-quiet);
   background-color: var(--wiki-quiet);
@@ -891,7 +891,7 @@ body {
       border: none;
     }
 
-    // "Stars shared": ticked in the gold of the stars, like Follow me.
+    // "Show stars to all": ticked in the gold of the stars, like Follow me.
     > .graph-round {
       cursor: pointer;
 

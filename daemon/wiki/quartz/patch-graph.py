@@ -795,11 +795,12 @@ PATCHES = [
       className: "graph-session-title",
       textContent: [sessionTitle, "Victor Rentea"].filter(Boolean).join(" · "),
     })
-    // Last of the pills that are always there: Freeze graph (note-pane.ts graphFrozen),
-    // ticked unless the reader unticked it. The dots stay where they are either way;
-    // unticked, they can be dragged and the graph is drawn every frame again. Why to
-    // keep it ticked, only on hover (Victor, 2026-12-11: "(save CPU)" was in the label).
-    const freeze = checkboxPill("graph-reset graph-freeze", "Freeze graph (CPU--)", graphFrozen(), (on) => {
+    // Last of the pills that are always there: Dynamic Graph (the negation of
+    // note-pane.ts graphFrozen), unticked unless the reader ticked it. The dots stay where
+    // they are either way; ticked, they can be dragged and the graph is drawn every frame
+    // again (Victor, 2026-12-11: was "Freeze graph (CPU--)", ticked by default).
+    const freeze = checkboxPill("graph-reset graph-freeze", "Dynamic Graph (CPU++)", !graphFrozen(), (dynamic) => {
+      const on = !dynamic
       setGraphFrozen(on)
       reset.hidden = on
       keepLayout = true
@@ -807,12 +808,12 @@ PATCHES = [
       keepLayout = false
       void renderGlobalGraph()
     })
-    freeze.dataset.tip = "Save CPU"
+    freeze.dataset.tip = "Drag the dots around; costs CPU"
     // All of them one under the other, a menu drawn out of the left edge (Victor,
     // 2026-12-09 - a row of pills along the bottom until then, which a narrow window cut
     // off; one panel, not a column of pills, since 2026-12-11). The same in the
     // participant page's Wiki tab as on its own (listed under that page's Wiki row
-    // 2026-12-09..11). Reset layout comes after Freeze graph, the tick that decides
+    // 2026-12-09..11). Reset layout comes after Dynamic Graph, the tick that decides
     // whether it shows. Tooltips only where the label can't say it (Victor, 2026-12-11).
     const menu = document.createElement("nav")
     menu.className = "graph-menu"
@@ -838,18 +839,18 @@ PATCHES = [
     const round = roundBadge()
     menu.append(round)
     // After it, for a wiki of two days or more (known once the notes' index has loaded):
-    // the trainer's "Dim previous days" (note-pane.ts dayFilter).
+    // the trainer's "White previous days" (note-pane.ts dayFilter).
     const day = dayFilter([])
     menu.append(day)
     // Near the bottom, right above "Sources" (Victor, 2026-12-11 - after the
     // settings until then): the wiki to take home (daemon/wiki/downloads.py) -
     // the site as it looks, to open from disk, and the vault for Obsidian, a
-    // pair: "⤓ HTML" "⤓ for Obsidian" (Victor, 2026-10-23). The files sit in the site's downloads/ folder, next to its script.
+    // pair: "⤓ HTML" "⤓ Obsidian" (Victor, 2026-10-23; "⤓ for Obsidian" until 2026-12-11). The files sit in the site's downloads/ folder, next to its script.
     const siteRoot = document.querySelector<HTMLScriptElement>('script[src$="postscript.js"]')?.src ?? location.href
     // Not in a downloaded copy opened from disk: it has no downloads/ of its own.
     for (const [label, file] of location.protocol === "file:" ? [] : [
       ["⤓ HTML", "wiki-site.zip"],
-      ["⤓ for Obsidian", "wiki-obsidian.zip"],
+      ["⤓ Obsidian", "wiki-obsidian.zip"],
     ]) {
       const a = Object.assign(document.createElement("a"), { className: "graph-reset graph-download", textContent: label })
       a.href = new URL(`downloads/${file}`, siteRoot).href
@@ -879,7 +880,7 @@ PATCHES = [
   }
   let laidOut = redrawn !== null
   simulation.on("end.laidOut", () => (laidOut = true))
-  // Freeze graph (the pill, ticked by default; note-pane.ts graphFrozen): the dots
+  // Frozen (the "Dynamic Graph" pill unticked, the default; note-pane.ts graphFrozen): the dots
   // stand still - no simulation, no dragging - and nothing else changes in what the
   // graph shows (Victor, 2026-11-13). A live graph draws a frame after every frame for
   // as long as the wiki is open, its simulation long at rest. Frozen, the layout is
@@ -994,7 +995,7 @@ PATCHES = [
   }
   // Two days or more on the full graph: the notes taught only before the latest of them
   // shine grey, not gold (graph-takeaway.ts setPast; Victor, 2026-11-17) - unless the
-  // trainer unticked "Dim previous days" (note-pane.ts greyPastDays; 2026-11-20).
+  // trainer unticked "White previous days" (note-pane.ts greyPastDays; 2026-11-20).
   const pastDay = new Set<string>()
   if (graph.classList.contains("global-graph-container")) {
     const taughtOn = new Map([...data].map(([id, details]) => [id, noteDays(details.content)]))

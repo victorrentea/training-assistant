@@ -5451,24 +5451,36 @@ var VICTOR_EMAIL = 'victorrentea@gmail.com';
 var _courseLabel = '';
 // The course days, e.g. "23-25 Nov 2026"; set from the snapshot's session_dates.
 var _courseDates = '';
-// Prefilled mail: subject "Hi from <course@client> (<course days>)", body "Hi, I'm <name set in the tool>".
+// Prefilled mail: subject "Follow-up", body
+//   "Hi, I'm <name set in the tool>.\nFollowing our session <course@client> (<course days>), I'd like to "
 // The days tell apart two runs of the same course at the same client.
 // On the trainer's own machine the tab's name is Victor's, and the QR he projects is scanned by
-// participants — so there the body is left empty instead of "Hi, I'm Victor Rentea".
+// participants — so there the greeting stays "Hi," instead of "Hi, I'm Victor Rentea."
 function _emailVictorHref() {
-  var subject = _courseLabel ? 'Hi from ' + _courseLabel : 'Hi';
-  if (_courseDates) subject += ' (' + _courseDates + ')';
   var me = _onHostMachine() ? '' : (_myName || '').trim();
-  var body = me ? "Hi, I'm " + me : '';
-  var q = '?subject=' + encodeURIComponent(subject);
-  if (body) q += '&body=' + encodeURIComponent(body);
-  return 'mailto:' + VICTOR_EMAIL + q;
+  var session = _courseLabel;
+  if (_courseDates) session = session ? session + ' (' + _courseDates + ')' : _courseDates;
+  var body = (me ? "Hi, I'm " + me + '.' : 'Hi,') + '\n' +
+             'Following our session' + (session ? ' ' + session : '') + ", I'd like to ";
+  return 'mailto:' + VICTOR_EMAIL + '?subject=' + encodeURIComponent('Follow-up') +
+         '&body=' + encodeURIComponent(body);
 }
 function emailVictor(event) {
   // No preventDefault: the <a href="mailto:…"> navigation happens natively —
   // rewriting href here, before the default action runs, prefills subject/body.
   var link = event && event.currentTarget;
-  if (link && link.tagName === 'A') link.href = _emailVictorHref();
+  if (link && link.tagName === 'A') {
+    link.href = _emailVictorHref();
+  } else {
+    // A <button> (the sidebar's @) has no navigation of its own: click a throwaway
+    // mailto: anchor now, still inside the click's user activation.
+    var a = document.createElement('a');
+    a.href = _emailVictorHref();
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
   _copyToClipboard(VICTOR_EMAIL).catch(function () {});
 
   var overlay = document.createElement('div');
@@ -5481,7 +5493,7 @@ function emailVictor(event) {
         '<span class="material-symbols-outlined" style="font-size:2.25rem;font-variation-settings:\'FILL\' 1">check</span></span>' +
       '<div style="font-size:1.75rem;font-weight:800;line-height:1.2">Email address copied to clipboard</div>' +
       '<div style="font-size:1.05rem;opacity:.75"><span data-address style="font-weight:600"></span></div>' +
-      '<div style="font-size:1rem;opacity:.7;margin-top:.25rem">Your email app should open now. If it doesn\'t, paste the address into any mail tool.</div>' +
+      '<div style="font-size:1rem;opacity:.7;margin-top:.25rem">(in case a draft email did not open automatically)</div>' +
       '<button type="button" data-close style="margin-top:.5rem;padding:.6rem 1.75rem;border:none;border-radius:999px;background:#2563eb;color:#fff;font-weight:700;font-size:1rem;cursor:pointer">OK</button>' +
     '</div>';
   overlay.querySelector('[data-address]').textContent = VICTOR_EMAIL;

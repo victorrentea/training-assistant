@@ -187,7 +187,7 @@ export function setShowHome(show: boolean) {
   } catch {}
 }
 
-// Whether the graph's dots stand still (patch-graph.py's "Freeze graph" pill), remembered
+// Whether the graph's dots stand still (patch-graph.py's "Dynamic Graph" pill, unticked), remembered
 // on this browser. On by default (Victor, 2026-11-13): a live graph draws 60 frames a
 // second for as long as the wiki is open, even with nothing moving, and every frame
 // costs the laptop's GPU and its window compositor - on the trainer's Mac, sharing his
@@ -1106,7 +1106,7 @@ function fetchTakeaways() {
 
 // ── The days on the graph ──
 // Every graph shows every day's notes. On a wiki of two days or more the trainer's
-// "Dim previous days" box has the notes taught only on an earlier day shine grey, not
+// "White previous days" box has the notes taught only on an earlier day shine grey, not
 // gold, so today's stars stand out (Victor, 2026-11-20); unticked, every star is gold.
 // His for everyone (Victor, 2026-12-11 - until then he also ticked which days the graph
 // showed, "Days: 1 2", which never helped; the daemon still keeps a `days` list, always
@@ -1166,7 +1166,7 @@ function fetchDays() {
 }
 
 // In the trainer's menu, for a wiki of two days or more (its days known once the notes'
-// index has loaded): "Dim previous days" and its box.
+// index has loaded): "White previous days" and its box.
 export function dayFilter(wikiDays: number[]): HTMLElement {
   days = wikiDays
   showDayFilter()
@@ -1177,7 +1177,7 @@ function showDayFilter() {
   dayPill.hidden = days.length < 2 || !onHostMachine()
   const box = Object.assign(document.createElement("input"), { type: "checkbox", checked: greyPast })
   box.addEventListener("change", () => sendGreyPast(box.checked))
-  dayPill.replaceChildren(Object.assign(document.createElement("span"), { textContent: "Dim previous days" }), box)
+  dayPill.replaceChildren(Object.assign(document.createElement("span"), { textContent: "White previous days" }), box)
 }
 
 // ── Participants' stars ──
@@ -1374,7 +1374,7 @@ if (!embedded) {
 // own stars and clicks Done once through; his graph shows every star and "🏁 N done".
 // His toggle then shows everyone's stars to everyone; hiding them again starts a new
 // round, the 🏁 count from zero (Victor, 2026-11-12):
-//   trainer: the "Stars shared" box → POST 127.0.0.1:1234/wiki/reveal → daemon →
+//   trainer: the "Show stars to all" box → POST 127.0.0.1:1234/wiki/reveal → daemon →
 //   `wiki_stars` broadcast (counts only once revealed) → each participant page → here.
 //   participant: Done → postMessage("wiki-done") → the page around the wiki → POST
 //   /api/participant/wiki/done; from a tab of its own, straight to the daemon.
@@ -1421,11 +1421,11 @@ function showRound() {
   const mode = starMode()
   roundPill.hidden = mode !== "trainer"
   if (mode === "trainer") {
-    // "Stars shared" and a box, like the menu's other settings (Victor, 2026-12-11 - a
+    // "Show stars to all" and a box, like the menu's other settings (Victor, 2026-12-11 - a
     // "👀 Stars shared" / "🙈 Stars private" button until then).
     const box = Object.assign(document.createElement("input"), { type: "checkbox", checked: revealed })
     box.addEventListener("change", () => toggleRevealed(box.checked))
-    roundPill.replaceChildren(Object.assign(document.createElement("span"), { textContent: "Stars shared" }), box)
+    roundPill.replaceChildren(Object.assign(document.createElement("span"), { textContent: "Show stars to all" }), box)
   }
   showDone()
   // A participant's Done, bottom-right, while the stars are still private.
