@@ -82,7 +82,7 @@ def test_questions_are_shipped_in_order(client, sent):
     assert {"Cursor", "OpenCode", "Pi", "Orca"} <= set(harness.options)
     assert all(any(l.text in o for o in harness.options) for l in harness.option_links)
     assert pax.questions[2].options == ["Yes", "No / I don't know"]
-    assert [l.text for l in pax.questions[1].links] == ["Claude", "Codex"]
+    assert [l.text for l in pax.questions[1].links] == ["Claude"]
     assert pax.questions[-1].options == ["Yes", "No / I don't know"]
     assert next(q for q in pax.questions if q.id == "skill").options == ["Yes", "No"]
     assert next(q for q in pax.questions if q.id == "custom_agent").options == ["Yes", "No / I don't know"]
