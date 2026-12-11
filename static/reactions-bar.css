@@ -1,0 +1,95 @@
+/* The reactions bar — shared by participant.html and the floating reactions window
+   (static/reactions-bar.js, static/reactions-float.js). Moved out of participant.html's
+   inline <style> verbatim on 2026-12-11; the floating window's own layout is at the end. */
+/* ── Reaction bar: each base emoji has a stack of related ones above it ──────
+   Mouse: hovering the base slides its stack up. Touch: press-and-hold opens it,
+   slide up, release on one to send it (see _wireEmojiGroup). */
+.emoji-group { position: relative; display: flex; }
+.emoji-base {
+  position: relative;
+  touch-action: none;              /* a press on the bar never scrolls the page */
+  -webkit-touch-callout: none;
+  -webkit-user-select: none; user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+/* The hint that there is more above: a small chevron at the top edge. */
+.emoji-group.has-stack > .emoji-base::before {
+  content: '';
+  position: absolute; top: .2rem; left: 50%;
+  width: .38rem; height: .38rem; margin-left: -.19rem;
+  border-left: 2px solid currentColor; border-top: 2px solid currentColor;
+  transform: rotate(45deg);
+  color: var(--color-on-surface-variant);
+  opacity: .3;
+  transition: opacity .15s ease, transform .15s ease;
+  pointer-events: none;
+}
+.emoji-group.has-stack:hover > .emoji-base::before,
+.emoji-group.stack-open > .emoji-base::before { opacity: .75; transform: translateY(-2px) rotate(45deg); }
+.emoji-stack {
+  position: absolute; left: 50%; bottom: 100%;
+  padding-bottom: .7rem;           /* transparent bridge: the mouse crosses the gap inside the group */
+  transform: translate(-50%, .6rem);
+  opacity: 0; visibility: hidden; pointer-events: none;
+  transition: opacity .16s ease, transform .16s ease, visibility 0s linear .16s;
+}
+.emoji-group.stack-open > .emoji-stack {
+  transform: translate(-50%, 0);
+  opacity: 1; visibility: visible; pointer-events: auto;
+  transition: opacity .16s ease, transform .16s ease, visibility 0s;
+}
+.emoji-stack-list {
+  position: relative;
+  display: flex; flex-direction: column-reverse; align-items: center;
+  gap: .25rem; padding: .3rem; border-radius: 9999px;
+}
+.emoji-stack .emoji-stack-btn { -webkit-user-select: none; user-select: none; transition: transform .1s ease, filter .1s ease; }
+/* Touch: the emoji under the sliding finger grows, like an accent picker. */
+/* Hover (and the finger's target): an outline that follows the emoji's own shape, not a box behind it (Victor, 2026-12-02). */
+/* html.dark, not :where(html.dark): :where has zero specificity, so :root's dark outline used to win in dark mode too (Victor, 2026-12-03). */
+:root { --emoji-outline: #2a3439; } html.dark { --emoji-outline: #fff; }
+/* A crisp 2px edge all round plus a soft halo, so it reads at a glance; the emoji itself stays put (no scaling). */
+:root { --emoji-glow: drop-shadow(2px 0 0 var(--emoji-outline)) drop-shadow(-2px 0 0 var(--emoji-outline)) drop-shadow(0 2px 0 var(--emoji-outline)) drop-shadow(0 -2px 0 var(--emoji-outline)) drop-shadow(0 0 6px var(--emoji-outline)); }
+@media (hover: hover) { .emoji-btn:hover { filter: var(--emoji-glow); } }
+.emoji-stack .emoji-stack-btn.is-target { filter: var(--emoji-glow); }
+/* The A/B/C/D vote's share: a bubble against the strip's right edge, in the strip's colour, drawn over it. */
+.abcd-pct { position: absolute; left: calc(100% - .5rem); z-index: 2; transform: translateY(-50%); white-space: nowrap; pointer-events: none;
+  padding: .15rem .55rem; border-radius: 9999px; font-size: .8rem; font-weight: 700; font-variant-numeric: tabular-nums;
+  background: rgb(247, 249, 251); border: 1.5px solid rgba(150, 160, 165, 0.6); color: var(--color-on-surface, #161d1f); }
+:where(html.dark) .abcd-pct { background: rgb(18, 21, 26); border-color: rgba(60, 72, 77, 0.7); color: #dce4e9; }
+/* A ticked letter: a small green circled ✓ on its corner. */
+.emoji-stack-btn[data-emoji] { position: relative; }
+.emoji-stack-btn.abcd-ticked::after { content: '✓'; position: absolute; right: .1rem; bottom: .1rem; width: 1.05rem; height: 1.05rem;
+  border-radius: 50%; background: #2f9e44; color: #fff; font-size: .7rem; font-weight: 900; line-height: 1.05rem; text-align: center;
+  box-shadow: 0 0 0 2px rgb(247, 249, 251); }
+:where(html.dark) .emoji-stack-btn.abcd-ticked::after { box-shadow: 0 0 0 2px rgb(18, 21, 26); }
+
+/* ── Floating reactions window (Document Picture-in-Picture, static/reactions-float.js) ──
+   The same bar, moved into an always-on-top mini window. Every stack stands open as a
+   column over its base, so each reaction is one click away with no hover in a small
+   window. Self-contained on purpose: the host panel has no Tailwind, so the button
+   metrics are spelled out here instead of coming from the utility classes. */
+html.rx-pip, html.rx-pip body { height: 100%; margin: 0; }
+html.rx-pip body { display: flex; align-items: flex-end; justify-content: center; overflow: hidden; visibility: visible;
+  background: rgb(247, 249, 251); color: #161d1f; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
+html.rx-pip.dark body { background: rgb(18, 21, 26); color: #dce4e9; }
+html.rx-pip #emoji-main-bar { display: flex; flex-direction: row; align-items: flex-end; justify-content: center; gap: .1rem;
+  width: auto; max-width: none; height: auto; margin: 0; padding: .35rem 6.5rem .4rem .35rem;
+  background: none; border: 0; box-shadow: none; border-radius: 0; -webkit-backdrop-filter: none; backdrop-filter: none; }
+html.rx-pip .emoji-group { flex-direction: column-reverse; align-items: center; flex: none; }
+/* (also over .stack-open, which the hover handlers still toggle) */
+html.rx-pip .emoji-group > .emoji-stack, html.rx-pip .emoji-group.stack-open > .emoji-stack { position: static; transform: none; opacity: 1; visibility: visible; pointer-events: auto;
+  padding: 0 0 .1rem; transition: none; }
+html.rx-pip .emoji-stack-list { padding: 0; gap: .1rem; background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+html.rx-pip .emoji-group.has-stack > .emoji-base::before { display: none; }
+html.rx-pip #emoji-main-bar .emoji-btn { width: 2.45rem; height: 2.45rem; font-size: 1.4rem; line-height: 1; flex: none;
+  display: flex; align-items: center; justify-content: center; padding: 0; margin: 0;
+  border: 0; border-radius: 9999px; background: none; color: inherit; cursor: pointer; }
+html.rx-pip #emoji-tv-sep { align-self: stretch; width: 1px; height: auto; margin: .35rem .2rem; background: currentColor; opacity: .2; flex: none; }
+/* The 👍 column (it holds the A/B/C/D vote) goes last: its shares ("50% of 20👥") then
+   spread into the free space on the right instead of over the next column. The stand-alone
+   buttons (🖥️, and 🔔 when it is on) and their separator move to the front to make room. */
+html.rx-pip .emoji-group:has(.emoji-stack-btn[data-emoji="🇦"]) { order: 1; }
+html.rx-pip #emoji-main-bar > button { order: -2; }
+html.rx-pip #emoji-tv-sep { order: -1; }
+html.rx-pip .abcd-pct { left: calc(100% + .15rem); font-size: .72rem; padding: .1rem .45rem; }

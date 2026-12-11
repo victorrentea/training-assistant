@@ -7,13 +7,14 @@
   const UPLOAD_CLEANUP_MINUTES = 5; // hide download icon + delete file after this many minutes
   let ws = null;
   // One live host panel per browser and session (static/tab-lease.js, claimed in host.html's
-  // <head>): a newer panel tab makes this one drop its socket (no reconnect); TabLease then
-  // closes the tab or steps aside to /static/inactive-tab.html.
+  // <head>): a newer panel tab makes this one drop its socket (no reconnect) and its floating
+  // reactions; TabLease then closes the tab or steps aside to /static/inactive-tab.html.
   // (Another browser or machine still takes the panel over through the relay's 'kicked' frame.)
   let _tabGaveWay = false;
   TabLease.beforeLeave = () => {
     _tabGaveWay = true;
     try { if (ws) ws.close(); } catch (e) {}
+    ReactionsFloat.close();
   };
   let currentQuiz = null;
   let quizActive = false;
@@ -69,6 +70,7 @@
     'log-level-badge': 'Daemon log level (click to toggle)',
     'slides-log-badge': 'Slides activity',
     'slides-catalog-icon': 'Slides catalog status',
+    'rx-float-badge': 'Float the reactions in an always-on-top window',
   };
 
   function _ensureFooterBadgeTooltip(target) {
@@ -282,6 +284,7 @@
   _setupActivityLogHovers();
   refreshLogLevelBadge();
   loadFxState();
+  initHostFloatingReactions();
 
   // ── WebSocket (host monitors state too) ──
   function connectWS() {
@@ -341,6 +344,11 @@
       }
       if (msg.type === 'redirect') {
         window.location.href = msg.url;
+        return;
+      }
+      if (msg.type === 'abcd_poll_updated') {
+        // The participants' A/B/C/D shares, for the floating reactions window.
+        _applyAbcdPoll(msg);
         return;
       }
       if (msg.type === 'quiz_queue_updated') {
@@ -845,6 +853,43 @@
     _setFooterBadgeTooltip(b, enabled
       ? 'Emoji reactions ON — click to disable'
       : 'Emoji reactions OFF — click to enable');
+  }
+
+  // ⧉ The reactions bar in an always-on-top window (static/reactions-float.js), the same one
+  // participants float: Victor sees and sends reactions as the host while he presents from
+  // another app. The bar is built from the participants' catalog (the daemon's /state, asked
+  // as __host__), and each reaction goes to the local daemon as __host__, the one id its rate
+  // limit exempts on a loopback call. The badge shows only where a floating window exists.
+  ReactionsBar.post = (path, body) => fetch(`${location.origin}/api/participant/emoji/${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Participant-ID': '__host__' },
+    body: JSON.stringify(body),
+  });
+  async function initHostFloatingReactions() {
+    const badge = document.getElementById('rx-float-badge');
+    if (!badge || !window.ReactionsFloat || !ReactionsFloat.supported()) return;
+    try {
+      const r = await fetch(`${location.origin}/api/participant/state`, { headers: { 'X-Participant-ID': '__host__' } });
+      const st = await r.json();
+      renderEmojiBar(st.emoji_catalog);
+      _applyAbcdPoll(st.abcd_poll);
+      _applyMyAbcd(st.my_abcd);
+      badge.style.display = '';
+    } catch (e) {
+      console.warn('floating reactions unavailable', e);
+    }
+  }
+  function toggleHostFloatingReactions() {
+    ReactionsFloat.toggle({
+      bar: _emojiBarEl(),
+      sessionId: SESSION_ID,
+      title: 'Interact reactions (host)',
+      onChange: (open) => {
+        const badge = document.getElementById('rx-float-badge');
+        if (badge) badge.className = `badge ${open ? 'connected' : 'empty'} footer-tooltip-target`;
+        _renderAbcdPoll();
+      },
+    });
   }
 
   async function toggleEmojiGlobal() {

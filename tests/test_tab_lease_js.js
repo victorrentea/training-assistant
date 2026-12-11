@@ -1,4 +1,5 @@
-// Tests for static/tab-lease.js (one live Interact tab per browser: the newest wins).
+// Tests for static/tab-lease.js (one live Interact tab per browser: the newest wins) and the
+// one-panel rule of static/reactions-float.js.
 // Run with: node tests/test_tab_lease_js.js   (Node >= 18: a real BroadcastChannel between
 // the "tabs" below, which all live in this one process).
 
@@ -135,6 +136,16 @@ console.log('\nleave: close if the browser allows it, else the inactive screen')
 
   assert('no BroadcastChannel (old browser): no lease, every tab stays live',
     TabLease.claim('k', () => {}, { BroadcastChannel: 'none' }) === null);
+
+  console.log('\nfloating reactions: one panel per browser per session');
+  {
+    const { ReactionsFloat } = loadInto('reactions-float.js', { document: {}, matchMedia: () => ({ matches: false }) });
+    const opened = (o) => Object.assign({ type: 'opened', sessionId: 'abc', tabId: 'other' }, o);
+    assert('a panel opened by another tab of the same session closes mine', ReactionsFloat.closesFor('ABC', 'me', opened({})));
+    assert('…not one of another session', !ReactionsFloat.closesFor('abc', 'me', opened({ sessionId: 'xyz' })));
+    assert('…not my own announcement', !ReactionsFloat.closesFor('abc', 'me', opened({ tabId: 'me' })));
+    assert('no API, no mouse: no float button', ReactionsFloat.supported() === false);
+  }
 
   console.log(`\n${passed} passed, ${failed} failed`);
   process.exit(failed > 0 ? 1 : 0);

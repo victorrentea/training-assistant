@@ -1,8 +1,13 @@
 // Shared emoji float animation — used by participant.html and static/new/code.html
+// A button in the floating reactions window (static/reactions-float.js) floats its emoji in
+// THAT window, smaller, so it stays inside the little window.
 window.showDesktopEmojiFloat = function(emoji, btn) {
-  const el = document.createElement('div');
+  const doc = btn ? btn.ownerDocument : document;
+  const win = doc.defaultView || window;
+  const inFloatingWindow = doc !== document;
+  const el = doc.createElement('div');
   el.textContent = emoji;
-  el.style.cssText = 'position:fixed;font-size:8rem;z-index:10000;pointer-events:none';
+  el.style.cssText = 'position:fixed;font-size:' + (inFloatingWindow ? '3rem' : '8rem') + ';z-index:10000;pointer-events:none';
   let startX, startY;
   if (btn) {
     const rect = btn.getBoundingClientRect();
@@ -10,14 +15,14 @@ window.showDesktopEmojiFloat = function(emoji, btn) {
     startY = rect.top;
   } else {
     startX = 80;
-    startY = window.innerHeight - 100;
+    startY = win.innerHeight - 100;
   }
   el.style.left = startX + 'px';
   el.style.top = startY + 'px';
-  document.body.appendChild(el);
+  doc.body.appendChild(el);
 
   const duration = 2500 + Math.random() * 1500;
-  const riseHeight = 500;
+  const riseHeight = inFloatingWindow ? 180 : 500;
   const driftX = (Math.random() * 2 - 1) * 50;
   const steps = 20;
   const keyframes = [];

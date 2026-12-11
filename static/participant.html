@@ -263,12 +263,15 @@ var _myUUID = (function() {
   if (sid) TabLease.claimPage(TabLease.leaseKey('pax', sid, _myUUID));
 })();
 </script>
+<script src="/static/reactions-bar.js?v=b8bf1998"></script>
+<script src="/static/reactions-float.js?v=6c9ba545"></script>
 <script defer src="/static/idle-animations.js?v=f39631da"></script>
 <script src="/static/aishare-chart.js?v=ef034515"></script>
 <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mammoth@1/mammoth.browser.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/marked@9/marked.min.js"></script>
 <link rel="stylesheet" href="/static/vendor/tailwind.css"/>
+<link rel="stylesheet" href="/static/reactions-bar.css?v=4beda59e"/>
 <style>
         body { font-family: 'Manrope', sans-serif; }
         .material-symbols-outlined {
@@ -281,70 +284,18 @@ var _myUUID = (function() {
             background: rgba(247, 249, 251, 0.8);
             backdrop-filter: blur(20px);
         }
-/* ── Reaction bar: each base emoji has a stack of related ones above it ──────
-   Mouse: hovering the base slides its stack up. Touch: press-and-hold opens it,
-   slide up, release on one to send it (see _wireEmojiGroup). */
-.emoji-group { position: relative; display: flex; }
-.emoji-base {
-  position: relative;
-  touch-action: none;              /* a press on the bar never scrolls the page */
-  -webkit-touch-callout: none;
-  -webkit-user-select: none; user-select: none;
-  -webkit-tap-highlight-color: transparent;
-}
-/* The hint that there is more above: a small chevron at the top edge. */
-.emoji-group.has-stack > .emoji-base::before {
-  content: '';
-  position: absolute; top: .2rem; left: 50%;
-  width: .38rem; height: .38rem; margin-left: -.19rem;
-  border-left: 2px solid currentColor; border-top: 2px solid currentColor;
-  transform: rotate(45deg);
-  color: var(--color-on-surface-variant);
-  opacity: .3;
-  transition: opacity .15s ease, transform .15s ease;
-  pointer-events: none;
-}
-.emoji-group.has-stack:hover > .emoji-base::before,
-.emoji-group.stack-open > .emoji-base::before { opacity: .75; transform: translateY(-2px) rotate(45deg); }
-.emoji-stack {
-  position: absolute; left: 50%; bottom: 100%;
-  padding-bottom: .7rem;           /* transparent bridge: the mouse crosses the gap inside the group */
-  transform: translate(-50%, .6rem);
-  opacity: 0; visibility: hidden; pointer-events: none;
-  transition: opacity .16s ease, transform .16s ease, visibility 0s linear .16s;
-}
-.emoji-group.stack-open > .emoji-stack {
-  transform: translate(-50%, 0);
-  opacity: 1; visibility: visible; pointer-events: auto;
-  transition: opacity .16s ease, transform .16s ease, visibility 0s;
-}
-.emoji-stack-list {
-  position: relative;
-  display: flex; flex-direction: column-reverse; align-items: center;
-  gap: .25rem; padding: .3rem; border-radius: 9999px;
-}
-.emoji-stack .emoji-stack-btn { -webkit-user-select: none; user-select: none; transition: transform .1s ease, filter .1s ease; }
-/* Touch: the emoji under the sliding finger grows, like an accent picker. */
-/* Hover (and the finger's target): an outline that follows the emoji's own shape, not a box behind it (Victor, 2026-12-02). */
-/* html.dark, not :where(html.dark): :where has zero specificity, so :root's dark outline used to win in dark mode too (Victor, 2026-12-03). */
-:root { --emoji-outline: #2a3439; } html.dark { --emoji-outline: #fff; }
-/* A crisp 2px edge all round plus a soft halo, so it reads at a glance; the emoji itself stays put (no scaling). */
-:root { --emoji-glow: drop-shadow(2px 0 0 var(--emoji-outline)) drop-shadow(-2px 0 0 var(--emoji-outline)) drop-shadow(0 2px 0 var(--emoji-outline)) drop-shadow(0 -2px 0 var(--emoji-outline)) drop-shadow(0 0 6px var(--emoji-outline)); }
-@media (hover: hover) { .emoji-btn:hover { filter: var(--emoji-glow); } }
-.emoji-stack .emoji-stack-btn.is-target { filter: var(--emoji-glow); }
-/* The A/B/C/D vote's share: a bubble against the strip's right edge, in the strip's colour, drawn over it. */
-.abcd-pct { position: absolute; left: calc(100% - .5rem); z-index: 2; transform: translateY(-50%); white-space: nowrap; pointer-events: none;
-  padding: .15rem .55rem; border-radius: 9999px; font-size: .8rem; font-weight: 700; font-variant-numeric: tabular-nums;
-  background: rgb(247, 249, 251); border: 1.5px solid rgba(150, 160, 165, 0.6); color: var(--color-on-surface, #161d1f); }
-:where(html.dark) .abcd-pct { background: rgb(18, 21, 26); border-color: rgba(60, 72, 77, 0.7); color: #dce4e9; }
-/* A ticked letter: a small green circled ✓ on its corner. */
-.emoji-stack-btn[data-emoji] { position: relative; }
-.emoji-stack-btn.abcd-ticked::after { content: '✓'; position: absolute; right: .1rem; bottom: .1rem; width: 1.05rem; height: 1.05rem;
-  border-radius: 50%; background: #2f9e44; color: #fff; font-size: .7rem; font-weight: 900; line-height: 1.05rem; text-align: center;
-  box-shadow: 0 0 0 2px rgb(247, 249, 251); }
-:where(html.dark) .emoji-stack-btn.abcd-ticked::after { box-shadow: 0 0 0 2px rgb(18, 21, 26); }
 /* In the sidebar: as wide as the menu, every button an equal share of it. */
 #side-emoji-slot:empty { display: none; }
+/* ⧉ Float reactions (static/reactions-float.js): a quiet link under the bar; while the bar
+   floats, the slot holds only this button, which then brings it back. */
+#side-emoji-slot:not(:has(#emoji-main-bar)):not(:has(#rx-float-btn.is-open)) { display: none; }
+.rx-float-btn:not([hidden]) { display: flex; align-items: center; justify-content: flex-end; gap: .3rem; width: 100%;
+  margin-top: .15rem; padding: .1rem .4rem; border: 0; background: none; cursor: pointer;
+  font-size: .75rem; font-weight: 600; color: var(--color-on-surface-variant, #5e6b70); opacity: .7; }
+.rx-float-btn .material-symbols-outlined { font-size: 1rem; }
+.rx-float-btn:hover, .rx-float-btn.is-open { opacity: 1; color: var(--color-primary, #4555ba); }
+.rx-float-btn.is-open { justify-content: center; padding: .5rem .4rem; }
+@media (max-width: 899px) { #rx-float-btn { display: none !important; } }
 #side-emoji-slot { padding: .15rem 0 .35rem; }
 #side-emoji-slot #emoji-main-bar { width: 100%; justify-content: space-between; gap: 0; padding: .15rem; box-shadow: none; }
 #side-emoji-slot #emoji-main-bar > button, #side-emoji-slot #emoji-main-bar > .emoji-group { flex: 1 1 0; min-width: 0; display: flex; justify-content: center; }
@@ -1456,6 +1407,8 @@ var _myUUID = (function() {
   body.nav-rail #side-emoji-slot #emoji-main-bar > button,
   body.nav-rail #side-emoji-slot #emoji-main-bar .emoji-group > button { height: 2.3rem; font-size: 1.3rem; }
   body.nav-rail #side-emoji-slot #emoji-tv-sep { width: 1.4rem; height: 1px; margin: .1rem 0; }
+  body.nav-rail .rx-float-btn .rx-float-label { display: none; }
+  body.nav-rail .rx-float-btn:not([hidden]) { justify-content: center; }
   /* The related emoji pop out to the right of the rail instead of up over the ones above. */
   body.nav-rail #side-emoji-slot .emoji-stack { left: 100%; bottom: 0; padding: 0 0 0 .7rem; transform: translate(.6rem, 0); }
   body.nav-rail #side-emoji-slot .emoji-group.stack-open > .emoji-stack { transform: none; }
@@ -1653,7 +1606,7 @@ var _myUUID = (function() {
   <span id="fx-fire-label" class="text-base flex-1">Ring</span>
 </button>
 <!-- Wide screens: the emoji bar lives here, above the name (Victor, 2026-12-02); phones keep it floating bottom-right. -->
-<div id="side-emoji-slot"></div>
+<div id="side-emoji-slot"><button id="rx-float-btn" type="button" class="rx-float-btn" hidden aria-pressed="false" data-tip="Keep the reactions on top of every window, e.g. over the meeting"><span class="material-symbols-outlined">picture_in_picture_alt</span><span class="rx-float-label">Float reactions</span></button></div>
 <hr class="-mx-4 border-outline-variant"/>
 <div id="profile-card" class="nav-item rounded-full px-2 py-2 flex items-center gap-3 transition-all cursor-pointer group" style="margin-bottom:0.5rem">
   <span id="display-name" class="text-base flex-1 cursor-pointer" data-tip="Click to edit name" style="display:none"><span id="dup-name-prefix" data-tip="Duplicate name">⚠️</span><span class="display-name-text"></span><span class="material-symbols-outlined text-sm opacity-0 group-hover:opacity-60 transition-opacity ml-1" style="font-size:14px;vertical-align:middle">edit</span></span>
@@ -3910,68 +3863,18 @@ function sendUploadPaste() {
     updateUploadPasteBtn();
   });
 }
-function sendEmoji(emoji, btn) {
-  // A letter of the A/B/C/D vote is a tick: a second tap unticks it, without a reaction.
-  if (ABCD_LETTERS.indexOf(emoji) >= 0 && !_toggleAbcd(emoji)) return;
-  if (emoji === '☕') _hideBreakReminder();
-  showDesktopEmojiFloat(emoji, btn);
-  if (!_sessionId) return;
-  fetch('/' + _sessionId + '/api/participant/emoji/reaction', {
+// The reactions bar's code is shared with the host panel (static/reactions-bar.js); this page
+// says where its reactions go and who sends them.
+ReactionsBar.post = function (path, body) {
+  if (!_sessionId) return null;
+  return fetch('/' + _sessionId + '/api/participant/emoji/' + path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-Participant-ID': _myUUID },
-    body: JSON.stringify({ emoji: emoji })
-  }).then(function(r) {
-    if (r.status === 429) _showEmojiThrottleToast();
-  }).catch(function(e) { console.error('emoji send failed', e); });
-}
-// The A/B/C/D vote in the 👍 stack (Victor, 2026-12-02): a tap ticks a letter (a green ✓ on it, several
-// allowed), a second tap unticks it; next to each letter, the share of voters who ticked it — "50% of 20👥".
-// Everything clears when the daemon's 5-minute idle reset is due.
-var ABCD_LETTERS = ['🇦', '🇧', '🇨', '🇩'];
-var _abcdPoll = null, _abcdPollTimer = null, _abcdMine = {};
-function _applyAbcdPoll(poll) {
-  clearTimeout(_abcdPollTimer);
-  _abcdPoll = poll && poll.voters ? poll : null;
-  if (_abcdPoll) _abcdPollTimer = setTimeout(function () { _abcdPoll = null; _abcdMine = {}; _renderAbcdPoll(); }, Math.max(1, _abcdPoll.resets_in_s) * 1000);
-  _renderAbcdPoll();
-}
-function _applyMyAbcd(letters) {
-  _abcdMine = {};
-  (letters || []).forEach(function (l) { _abcdMine[l] = true; });
-  _renderAbcdPoll();
-}
-// Ticks or unticks; true when it was a tick (the caller then also sends it as a reaction).
-function _toggleAbcd(letter) {
-  var on = !_abcdMine[letter];
-  if (on) _abcdMine[letter] = true; else delete _abcdMine[letter];
-  _renderAbcdPoll();
-  if (_sessionId) fetch('/' + _sessionId + '/api/participant/emoji/abcd', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'X-Participant-ID': _myUUID },
-    body: JSON.stringify({ letter: letter, on: on })
-  }).catch(function () { /* the next broadcast reconciles */ });
-  return on;
-}
-function _renderAbcdPoll() {
-  ABCD_LETTERS.forEach(function (letter) {
-    var btn = document.querySelector('.emoji-stack-btn[data-emoji="' + letter + '"]');
-    if (!btn) return;
-    btn.classList.toggle('abcd-ticked', !!_abcdMine[letter]);
-    btn.setAttribute('aria-pressed', _abcdMine[letter] ? 'true' : 'false');
-    var list = btn.parentNode, label = list.querySelector('.abcd-pct[data-emoji="' + letter + '"]');
-    var n = _abcdPoll ? (_abcdPoll.counts[letter] || 0) : null;
-    if (n === null) { if (label) label.remove(); return; }
-    if (!label) {
-      // Beside the button, not inside it: the hover glow (a filter) would outline the label too.
-      label = document.createElement('span');
-      label.className = 'abcd-pct';
-      label.dataset.emoji = letter;
-      list.appendChild(label);
-    }
-    label.textContent = Math.round(100 * n / _abcdPoll.voters) + '% of ' + _abcdPoll.voters + '👥';
-    label.style.top = (btn.offsetTop + btn.offsetHeight / 2) + 'px';
+    body: JSON.stringify(body)
   });
-}
+};
+ReactionsBar.beforeSend = function (emoji) { if (emoji === '☕') _hideBreakReminder(); };
+ReactionsBar.onThrottled = function () { _showEmojiThrottleToast(); };
 var _emojiThrottleToastAt = 0;
 function _showEmojiThrottleToast() {
   // Debounce: at most one "slow down" hint every 3s, however fast they tap.
@@ -4000,13 +3903,12 @@ function _applyAttentionEnabled(enabled) {
 }
 
 function _renderBellButton() {
-  if (document.getElementById('attention-bell-btn')) return;
-  var bar = document.getElementById('emoji-main-bar');
-  if (!bar) return;
+  var bar = _emojiBarEl();
+  if (bar.querySelector('#attention-bell-btn')) return;
   var btn = document.createElement('button');
   btn.id = 'attention-bell-btn';
   btn.className = EMOJI_BTN_CLASS;
-  btn.setAttribute('onclick', 'ringBell(this)');
+  btn.addEventListener('click', function () { ringBell(btn); });
   // No tooltip (Victor, 2026-12-02); the screen reader still gets a name.
   btn.setAttribute('aria-label', 'Ring the bell');
   btn.textContent = '🔔';
@@ -4016,7 +3918,7 @@ function _renderBellButton() {
 }
 
 function _removeBellButton() {
-  var b = document.getElementById('attention-bell-btn');
+  var b = _emojiBarEl().querySelector('#attention-bell-btn');
   if (b && b.parentNode) b.parentNode.removeChild(b);
 }
 
@@ -4768,257 +4670,45 @@ function downloadTopic(url, name) {
   a.click();
   a.remove();
 }
-// Shared reaction-button styling — one look for the bar, the stacks and the bell.
-var EMOJI_BTN_CLASS = 'emoji-btn w-[3.25rem] h-[3.25rem] flex items-center justify-center rounded-full text-[1.625rem]';
-// Reaction buttons use the shared tooltip component (static/tooltip.js);
-// this only sets the attribute it reads, plus an aria-label for a11y.
-function applyEmojiTip(btn, text) {
-  btn.dataset.tip = text || '';
-  if (text) btn.setAttribute('aria-label', text);
-}
-// Split the catalog into bar groups — a base emoji plus the stack of related
-// ones that opens above it — and the stand-alone signals. Stack order is
-// catalog order, first entry closest to the base. Unknown sections and stacked
-// entries whose base is missing are dropped rather than guessed at.
-function _emojiGroups(catalog) {
-  var groups = [], byBase = {}, signals = [];
-  catalog.forEach(function(def) {
-    if (!def || !def.emoji) return;
-    if (def.section === 'primary') {
-      var g = { base: def, stack: [] };
-      groups.push(g);
-      byBase[def.emoji] = g;
-    } else if (def.section === 'signal') {
-      signals.push(def);
-    }
-  });
-  catalog.forEach(function(def) {
-    if (def && def.emoji && def.section === 'stacked' && byBase[def.stack_of]) byBase[def.stack_of].stack.push(def);
-  });
-  return { groups: groups, signals: signals };
-}
-// Which stacked emoji is under the finger? Forgiving on purpose: a finger is
-// wider than the column, so anywhere in a widened band over the stack counts
-// and the button nearest in height wins. Returns its index, or -1 (= release
-// there cancels). `rects` are the stack buttons' client rects.
-function _emojiStackHit(rects, x, y) {
-  if (!rects || !rects.length) return -1;
-  var SLACK_X = 24, SLACK_TOP = 24, SLACK_BOTTOM = 4;
-  var top = Infinity, bottom = -Infinity, left = Infinity, right = -Infinity;
-  rects.forEach(function(r) {
-    top = Math.min(top, r.top); bottom = Math.max(bottom, r.bottom);
-    left = Math.min(left, r.left); right = Math.max(right, r.right);
-  });
-  if (x < left - SLACK_X || x > right + SLACK_X || y < top - SLACK_TOP || y > bottom + SLACK_BOTTOM) return -1;
-  var best = -1, bestDist = Infinity;
-  rects.forEach(function(r, i) {
-    var d = Math.abs(y - (r.top + r.bottom) / 2);
-    if (d < bestDist) { bestDist = d; best = i; }
-  });
-  return best;
-}
-// Build the reaction bar from the daemon's emoji catalog (the single source of
-// truth — there is deliberately no hardcoded emoji list here). Runs once; the
-// catalog is static for the life of the page.
 // Wide screens (the sidebar is always there): the emoji bar sits in the menu, above the name, so it
 // covers no content (Victor, 2026-12-02). Phones (the menu is a drawer): it floats bottom-right as before.
 var _wideEmojiQuery = window.matchMedia('(min-width: 900px)');
 function _placeEmojiBar() {
-  var bar = document.getElementById('emoji-main-bar');
+  if (ReactionsFloat.isOpen()) return;  // floating: it comes home when the window closes
+  var bar = _emojiBarEl();
   var home = _wideEmojiQuery.matches ? document.getElementById('side-emoji-slot') : document.getElementById('floating-reactions');
   if (bar && home && bar.parentNode !== home) home.insertBefore(bar, home.firstChild);
 }
 _placeEmojiBar();
 if (_wideEmojiQuery.addEventListener) _wideEmojiQuery.addEventListener('change', _placeEmojiBar);
 
-function renderEmojiBar(catalog) {
-  if (window._emojiBarRendered || !Array.isArray(catalog) || !catalog.length) return;
-  window._emojiBarRendered = true;
-  var bar = document.getElementById('emoji-main-bar');
-  var tvSep = document.getElementById('emoji-tv-sep');
-  var parts = _emojiGroups(catalog);
-  parts.groups.forEach(function(g) {
-    var group = document.createElement('div');
-    group.className = 'emoji-group' + (g.stack.length ? ' has-stack' : '');
-    var base = document.createElement('button');
-    base.type = 'button';
-    base.className = EMOJI_BTN_CLASS + ' emoji-base';
-    base.dataset.emoji = g.base.emoji;
-    base.textContent = g.base.emoji;
-    applyEmojiTip(base, g.base.title || '');
-    group.appendChild(base);
-    if (g.stack.length) {
-      // Above the base the tooltip would cover the stack: show it to the side.
-      base.dataset.tipSide = '';
-      base.setAttribute('aria-haspopup', 'true');
-      base.setAttribute('aria-expanded', 'false');
-      var stack = document.createElement('div');
-      stack.className = 'emoji-stack';
-      var list = document.createElement('div');
-      list.className = 'emoji-stack-list whisper-shadow emoji-bar-surface';
-      g.stack.forEach(function(def) {
-        var b = document.createElement('button');
-        b.type = 'button';
-        b.className = EMOJI_BTN_CLASS + ' emoji-stack-btn';
-        b.dataset.emoji = def.emoji;
-        b.dataset.tipSide = '';
-        b.textContent = def.emoji;
-        applyEmojiTip(b, def.title || '');
-        list.appendChild(b);
-      });
-      stack.appendChild(list);
-      group.appendChild(stack);
-    }
-    bar.insertBefore(group, tvSep);
-    _wireEmojiGroup(group);
-  });
-  parts.signals.forEach(function(def) {
-    // Composite glyph (e.g. 🖥️ with a small ❌ badge); sends the plain emoji.
-    var btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = EMOJI_BTN_CLASS;
-    applyEmojiTip(btn, def.title || '');
-    btn.dataset.emoji = def.emoji;
-    btn.setAttribute('onclick', 'sendEmoji(this.dataset.emoji, this)');
-    var wrap = document.createElement('span');
-    wrap.style.cssText = 'position:relative;display:inline-block;';
-    wrap.textContent = def.emoji;
-    if (def.badge) {
-      var badge = document.createElement('span');
-      badge.style.cssText = 'position:absolute;font-size:0.55em;top:50%;left:50%;transform:translate(-50%,-50%);line-height:1;pointer-events:none;';
-      badge.textContent = def.badge;
-      wrap.appendChild(badge);
-    }
-    btn.appendChild(wrap);
-    bar.appendChild(btn);
-  });
-  _renderAbcdPoll();  // a rebuilt stack gets its A/B/C/D shares back
-}
-// ── Emoji stacks: hover (mouse) / press-and-hold-and-slide (touch) ─────────────
-var EMOJI_HOLD_MS = 300;          // touch: holding this long opens the stack
-var EMOJI_HOVER_GRACE_MS = 220;   // mouse: crossing the gap to the stack keeps it open
-var EMOJI_TAP_SLOP_PX = 12;       // touch: a finger drifting further is not a tap
-var _openEmojiGroup = null;
-// A touch press is handled entirely by the pointer handlers below; the click the
-// browser synthesises after it must not send a second emoji.
-var _emojiClickBlockedUntil = 0;
-function _emojiClickBlocked() { return Date.now() < _emojiClickBlockedUntil; }
-function _openEmojiStack(group) {
-  if (_openEmojiGroup && _openEmojiGroup !== group) _closeEmojiStack(_openEmojiGroup);
-  clearTimeout(group._closeTimer);
-  group.classList.add('stack-open');
-  group.querySelector('.emoji-base').setAttribute('aria-expanded', 'true');
-  _openEmojiGroup = group;
-}
-function _closeEmojiStack(group) {
-  clearTimeout(group._closeTimer);
-  group.classList.remove('stack-open');
-  group.querySelector('.emoji-base').setAttribute('aria-expanded', 'false');
-  _setEmojiStackTarget(group, null);
-  if (_openEmojiGroup === group) _openEmojiGroup = null;
-}
-function _setEmojiStackTarget(group, btn) {
-  if (group._stackTarget === btn) return;
-  if (group._stackTarget) group._stackTarget.classList.remove('is-target');
-  group._stackTarget = btn || null;
-  if (btn) btn.classList.add('is-target');
-}
-function _wireEmojiGroup(group) {
-  var base = group.querySelector('.emoji-base');
-  var stackBtns = Array.prototype.slice.call(group.querySelectorAll('.emoji-stack-btn'));
-  var hasStack = stackBtns.length > 0;
-
-  // Mouse + keyboard: a click sends whatever was clicked.
-  base.addEventListener('click', function() {
-    if (_emojiClickBlocked()) return;
-    sendEmoji(base.dataset.emoji, base);
-  });
-  stackBtns.forEach(function(b) {
-    b.addEventListener('click', function() {
-      if (_emojiClickBlocked()) return;
-      sendEmoji(b.dataset.emoji, b);
-    });
-  });
-
-  if (hasStack) {
-    // Mouse: hovering the base (or the open stack — it is a child of the group)
-    // shows the stack; leaving hides it after a short grace, like a menu.
-    group.addEventListener('pointerenter', function(e) {
-      if (e.pointerType === 'mouse') _openEmojiStack(group);
-    });
-    group.addEventListener('pointerleave', function(e) {
-      if (e.pointerType !== 'mouse') return;
-      clearTimeout(group._closeTimer);
-      group._closeTimer = setTimeout(function() { _closeEmojiStack(group); }, EMOJI_HOVER_GRACE_MS);
-    });
-    // Keyboard: tabbing onto the base opens its stack so Tab can walk into it.
-    // Only for visible focus — a tap focuses the button too, and must not open it.
-    group.addEventListener('focusin', function(e) {
-      var t = e.target;
-      if (t && t.matches && t.matches(':focus-visible')) _openEmojiStack(group);
-    });
-    group.addEventListener('focusout', function(e) {
-      if (!group.contains(e.relatedTarget) && !group.matches(':hover')) _closeEmojiStack(group);
-    });
-  }
-
-  // Touch / pen: quick tap sends the base; press-and-hold opens the stack, the
-  // finger slides up over it (the emoji under it grows), and releasing sends
-  // that one — releasing anywhere else cancels. Like an iOS accent picker.
-  function beginHold(press) {
-    if (press.holding || group._press !== press) return;
-    press.holding = true;
-    clearTimeout(press.timer);
-    _openEmojiStack(group);
-    try { if (navigator.vibrate) navigator.vibrate(8); } catch (_) {}
-  }
-  function endPress(e, cancel) {
-    var press = group._press;
-    if (!press || press.id !== e.pointerId) return;
-    group._press = null;
-    clearTimeout(press.timer);
-    _emojiClickBlockedUntil = Date.now() + 700;
-    if (press.holding) {
-      var target = cancel ? null : group._stackTarget;
-      if (target) sendEmoji(target.dataset.emoji, target);
-      _closeEmojiStack(group);
-    } else if (!cancel && !press.moved) {
-      sendEmoji(base.dataset.emoji, base);
-    }
-  }
-  base.addEventListener('pointerdown', function(e) {
-    if (e.pointerType === 'mouse') return;
-    e.preventDefault();  // no text selection, no focus ring, no emulated mouse events
-    try { base.setPointerCapture(e.pointerId); } catch (_) {}
-    var press = { id: e.pointerId, x: e.clientX, y: e.clientY, holding: false, moved: false, timer: null };
-    group._press = press;
-    if (hasStack) press.timer = setTimeout(function() { beginHold(press); }, EMOJI_HOLD_MS);
-  });
-  base.addEventListener('pointermove', function(e) {
-    var press = group._press;
-    if (!press || press.id !== e.pointerId) return;
-    if (!press.holding) {
-      if (press.moved) return;
-      var dx = e.clientX - press.x, dy = e.clientY - press.y;
-      if (hasStack && dy < -EMOJI_TAP_SLOP_PX && -dy > Math.abs(dx)) {
-        beginHold(press);  // a quick swipe up is a pick too: no need to wait
-      } else if (Math.abs(dx) > EMOJI_TAP_SLOP_PX || Math.abs(dy) > EMOJI_TAP_SLOP_PX) {
-        press.moved = true;  // drifted away: neither a tap nor a hold
-        clearTimeout(press.timer);
-        return;
+// ⧉ Float reactions (static/reactions-float.js): under the bar in the sidebar, only where a
+// floating window exists (Chromium desktop) — the CSS hides it on phone layouts.
+function _toggleFloatingReactions() {
+  if (!window._emojiBarRendered) return;  // the catalog has not arrived yet: nothing to float
+  ReactionsFloat.toggle({
+    bar: _emojiBarEl(),
+    sessionId: _sessionId,
+    title: 'Interact reactions',
+    onChange: function (open) {
+      var btn = document.getElementById('rx-float-btn');
+      if (btn) {
+        btn.classList.toggle('is-open', open);
+        btn.setAttribute('aria-pressed', open ? 'true' : 'false');
+        btn.querySelector('.rx-float-label').textContent = open ? 'Bring reactions back' : 'Float reactions';
       }
-      if (!press.holding) return;
+      _placeEmojiBar();     // back home, in whichever layout the page is now
+      _renderAbcdPoll();    // the shares sit beside their letters: measure again
     }
-    var rects = stackBtns.map(function(b) { return b.getBoundingClientRect(); });
-    var hit = _emojiStackHit(rects, e.clientX, e.clientY);
-    _setEmojiStackTarget(group, hit >= 0 ? stackBtns[hit] : null);
   });
-  base.addEventListener('pointerup', function(e) { endPress(e, false); });
-  base.addEventListener('pointercancel', function(e) { endPress(e, true); });
-  base.addEventListener('lostpointercapture', function(e) { endPress(e, true); });
-  // A long press would otherwise pop the browser's context menu / callout.
-  group.addEventListener('contextmenu', function(e) { e.preventDefault(); });
 }
+(function () {
+  var btn = document.getElementById('rx-float-btn');
+  if (!btn || !ReactionsFloat.supported()) return;
+  btn.hidden = false;
+  btn.addEventListener('click', _toggleFloatingReactions);
+})();
+
 var VIEWS = ['activity', 'slides', 'summary', 'wiki', 'notes', 'agenda', 'report-bug', 'upload-paste', 'files', 'prompts', 'about'];
 // A tab whose address-bar slug isn't its name: /<session>/wiki is the full-screen wiki,
 // the link the trainer shares (Victor, 2026-11-12), so the Wiki tab sits at /wiki-tab.
@@ -8426,12 +8116,13 @@ document.addEventListener('visibilitychange', function() {
 });
 _reloadIfPageStale();
 // ── One live tab per participant per browser (static/tab-lease.js, claimed in <head>) ──
-// A newer tab of the same session and person: drop the socket (no reconnect); TabLease then
-// closes this tab or steps aside to the inactive page.
+// A newer tab of the same session and person: drop the socket (no reconnect) and the
+// floating reactions; TabLease then closes this tab or steps aside to the inactive page.
 TabLease.beforeLeave = function () {
   _redirecting = true;               // the socket's onclose must not reconnect
   clearTimeout(_wsReconnectTimer);
   _abandonSocket();
+  ReactionsFloat.close();
 };
 var _wsReconnectAttempts = 0;
 // Set true once a `redirect` frame has been received / navigation is underway.

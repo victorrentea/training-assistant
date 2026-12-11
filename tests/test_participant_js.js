@@ -26,6 +26,8 @@ function extractFunction(file, name) {
 }
 
 const PARTICIPANT_HTML = path.join(__dirname, '..', 'static', 'participant.html');
+// The reactions bar, shared by participant.html and the host's floating reactions window.
+const REACTIONS_BAR_JS = path.join(__dirname, '..', 'static', 'reactions-bar.js');
 // ── _zipWithFile: the participant's own wiki stars, added to the zip on its way out ──
 const zipWithFile = new Function(
   extractFunction(PARTICIPANT_HTML, '_crc32') + ';' + extractFunction(PARTICIPANT_HTML, '_zipWithFile') +
@@ -395,7 +397,7 @@ assert('a stored tab is returned verbatim', makeLS({ 'new:current_view': 'notes'
 
 console.log('\nemoji bar groups');
 const emojiGroups = new Function(
-  extractFunction(PARTICIPANT_HTML, '_emojiGroups') + '; return _emojiGroups;'
+  extractFunction(REACTIONS_BAR_JS, '_emojiGroups') + '; return _emojiGroups;'
 )();
 {
   const catalog = [
@@ -422,7 +424,7 @@ const emojiGroups = new Function(
 
 console.log('\nemoji stack touch hit test');
 const emojiStackHit = new Function(
-  extractFunction(PARTICIPANT_HTML, '_emojiStackHit') + '; return _emojiStackHit;'
+  extractFunction(REACTIONS_BAR_JS, '_emojiStackHit') + '; return _emojiStackHit;'
 )();
 {
   // A column of three 48px buttons, bottom one first (as the stack renders).
