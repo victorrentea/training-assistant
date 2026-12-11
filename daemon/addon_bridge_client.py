@@ -8,6 +8,13 @@ Protocol:
                 on a bottom-center tab. No tile: it is already playing out loud.
                 "caller" is a resolved display name, never a UUID (see FxFiredMsg
                 in ws_messages.py).
+  Daemon → Addons: {"type": "quick_votes", "yes": <n>, "no": <n>, "yes_no_resets_in_s": <s>,
+                    "abcd": {"A": <n>, "B": <n>, "C": <n>, "D": <n>}, "abcd_voters": <n>,
+                    "abcd_resets_in_s": <s>}
+              — how many PEOPLE answered yes (✅/👍) or no (❌), and ticked each A/B/C/D
+                letter, pushed (throttled) after every answer; the Mac shows them as
+                bubbles at the bottom of the screen and hides each group when its
+                countdown runs out (daemon/emoji/yes_no_poll.py, abcd_poll.py).
   Daemon → Addons: {"type": "display_emoji", "emoji": "<char>", "count": 1, "glow": "#rrggbb"?}
               — relayed by addons to the desktop overlay for animation. "glow" is
               an optional per-participant halo colour (omitted → no halo).
@@ -141,6 +148,10 @@ class AddonBridgeClient:
         msg: dict = {"type": "display_emoji", "emoji": emoji, "count": 1}
         if glow:
             msg["glow"] = glow
+        return self._send(msg)
+
+    def send_quick_votes(self, msg: dict) -> bool:
+        """Forward the yes/no + A/B/C/D tallies (a ready ``quick_votes`` dict). Best-effort."""
         return self._send(msg)
 
     def send_bell(self, caller_name: str, anonymous: bool = False) -> bool:
@@ -382,6 +393,11 @@ def send_emoji(emoji: str, glow: str | None = None) -> bool:
     glow: optional ``#rrggbb`` per-participant halo colour.
     """
     return _client is not None and _client.send_emoji(emoji, glow)
+
+
+def send_quick_votes(msg: dict) -> bool:
+    """Best-effort quick_votes send to addons overlay. Returns True if sent."""
+    return _client is not None and _client.send_quick_votes(msg)
 
 
 def send_bell(caller_name: str, anonymous: bool = False) -> bool:

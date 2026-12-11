@@ -105,3 +105,59 @@ def test_no_vote_while_emojis_are_switched_off(client, poll):
     participant_state.emoji_global_enabled = False
     _tick(c, "u1", "🇦")
     assert poll.counts()["🇦"] == 0
+
+
+# ── yes/no: ✅ 👍 = yes, ❌ = no, people not presses, last answer wins ──
+
+from daemon.emoji.yes_no_poll import YesNoPoll  # noqa: E402
+
+
+def test_yes_no_counts_people_and_last_answer_wins(clock):
+    p = YesNoPoll(clock)
+    p.vote("u1", "✅"); p.vote("u1", "✅"); p.vote("u1", "👍")  # one person, three presses
+    p.vote("u2", "❌")
+    p.vote("u3", "👍")
+    assert p.counts() == (2, 1)
+    p.vote("u3", "❌")  # changed their mind
+    assert p.counts() == (1, 2)
+    assert not p.vote("u4", "❤️") and p.counts() == (1, 2)
+
+
+def test_yes_no_forgets_itself(clock):
+    p = YesNoPoll(clock)
+    assert p.resets_in_s() == 0
+    p.vote("u1", "✅")
+    clock.t += IDLE_RESET_S
+    assert p.counts() == (0, 0) and p.resets_in_s() == 0
+
+
+def test_reactions_and_ticks_push_quick_votes_to_the_mac(clock):
+    import asyncio
+    from daemon.emoji import router
+    from daemon.participant.state import participant_state
+    yn, ab = YesNoPoll(clock), AbcdPoll(clock)
+    router.emoji_rate_limiter.reset()
+    participant_state.emoji_global_enabled = True
+    pushed = []
+
+    async def go():
+        with patch.object(router, "yes_no_poll", yn), patch.object(router, "abcd_poll", ab), \
+             patch.object(router, "broadcast"), \
+             patch("daemon.emoji.router.notify_host", new_callable=AsyncMock), \
+             patch("daemon.addon_bridge_client.send_emoji", return_value=True), \
+             patch("daemon.addon_bridge_client.send_quick_votes", side_effect=pushed.append):
+            router._quick_votes_throttle._last_run = 0.0
+            app = FastAPI()
+            app.include_router(router.participant_router)
+            from httpx import ASGITransport, AsyncClient
+            async with AsyncClient(transport=ASGITransport(app=app), base_url="http://t") as c:
+                for pid, e in [("u1", "✅"), ("u2", "👍"), ("u2", "👍"), ("u3", "❌"), ("u4", "❤️")]:
+                    r = await c.post("/api/participant/emoji/reaction", json={"emoji": e}, headers={"X-Participant-ID": pid})
+                    assert r.status_code == 204
+                await c.post("/api/participant/emoji/abcd", json={"letter": "🇨"}, headers={"X-Participant-ID": "u1"})
+                await asyncio.sleep(0.7)  # the trailing edge of the 0.5 s throttle
+    asyncio.run(go())
+    last = pushed[-1]
+    assert last["type"] == "quick_votes" and (last["yes"], last["no"]) == (2, 1)
+    assert last["abcd"] == {"A": 0, "B": 0, "C": 1, "D": 0} and last["abcd_voters"] == 1
+    assert last["yes_no_resets_in_s"] == IDLE_RESET_S and last["abcd_resets_in_s"] == IDLE_RESET_S

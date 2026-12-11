@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 from daemon import log as daemon_log
 from daemon.emoji.abcd_poll import abcd_poll
 from daemon.emoji.catalog import ALLOWED_EMOJI
+from daemon.emoji.yes_no_poll import yes_no_poll
 from daemon.emoji.rate_limit import SlidingWindowRateLimiter, TokenBucket
 from daemon.participant.state import participant_state
 from daemon.ws_messages import AbcdPollUpdatedMsg, EmojiCountersUpdatedMsg, EmojiReactionMsg
@@ -103,6 +104,29 @@ async def _broadcast_abcd_poll_now() -> None:
 _abcd_throttle = AsyncThrottle(0.5, _broadcast_abcd_poll_now)
 
 
+def quick_votes_msg() -> dict:
+    """The tallies the trainer's Mac shows at the bottom of the screen (victor-mac QuickVotesBar)."""
+    yes, no = yes_no_poll.counts()
+    counts = abcd_poll.counts()
+    return {
+        "type": "quick_votes",
+        "yes": yes,
+        "no": no,
+        "yes_no_resets_in_s": yes_no_poll.resets_in_s(),
+        "abcd": {"A": counts["🇦"], "B": counts["🇧"], "C": counts["🇨"], "D": counts["🇩"]},
+        "abcd_voters": abcd_poll.voters(),
+        "abcd_resets_in_s": abcd_poll.resets_in_s(),
+    }
+
+
+async def _send_quick_votes_now() -> None:
+    from daemon import addon_bridge_client
+    addon_bridge_client.send_quick_votes(quick_votes_msg())
+
+
+_quick_votes_throttle = AsyncThrottle(0.5, _send_quick_votes_now)
+
+
 @participant_router.post("/reaction", status_code=204)
 async def emoji_reaction(request: Request, body: EmojiReactionRequest):
     """Participant sends an emoji reaction."""
@@ -130,6 +154,11 @@ async def emoji_reaction(request: Request, body: EmojiReactionRequest):
     host_exempt = pid == "__host__" and not request.headers.get(RAILWAY_PROXY_MARKER)
     if not host_exempt and not emoji_rate_limiter.allow(pid):
         return JSONResponse({"error": "Too many reactions"}, status_code=429)
+
+    # ✅/👍 = yes, ❌ = no: one answer per person, counted even when the global cap
+    # below drops the floating emoji — the tally is the point, the animation is not.
+    if yes_no_poll.vote(pid, emoji):
+        _quick_votes_throttle.schedule()
 
     # Over the global cap: same silent 204, and nothing else happens — no overlay,
     # no host notify, no talk counter, no per-reaction log line. Checked after the
@@ -195,4 +224,5 @@ async def abcd_vote(request: Request, body: AbcdVoteRequest):
     if not abcd_poll.vote(pid, body.letter.strip(), body.on):
         return JSONResponse({"error": "Not a letter of the vote"}, status_code=400)
     _abcd_throttle.schedule()
+    _quick_votes_throttle.schedule()
     return Response(status_code=204)
