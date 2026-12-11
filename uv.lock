@@ -2024,7 +2024,7 @@ telemetry = [
 requires-dist = [
     { name = "agentmail", marker = "extra == 'daemon'", specifier = ">=0.1.0" },
     { name = "anthropic", marker = "extra == 'daemon'", specifier = ">=0.85.0" },
-    { name = "fastapi", specifier = ">=0.128.8" },
+    { name = "fastapi", specifier = ">=0.128.8,<=0.135.1" },
     { name = "fonttools", marker = "extra == 'daemon'", specifier = ">=4.40" },
     { name = "httpx", marker = "extra == 'daemon'", specifier = ">=0.28" },
     { name = "httpx", marker = "extra == 'dev'", specifier = ">=0.28" },
