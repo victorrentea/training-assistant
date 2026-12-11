@@ -82,7 +82,7 @@ console.log('\nleave: close if the browser allows it, else the inactive screen')
     assert('another person in the same browser is untouched', otherPerson.live);
     assert('the host panel is untouched by a participant tab', hostPanel.live);
 
-    // "Use Interact in this tab" on the inactive page reloads A's page: a fresh claim.
+    // "Use here" on the inactive page reloads A's page: a fresh claim.
     const tabA2 = TabLease.claim('pax|s1|u1', () => yielded.push('A2'), { tabId: 'A2', now: () => 4000 });
     await tick();
     assert('taking over again makes the other tab give way', yielded.join() === 'A,B' && tabA2.live && !tabB.live);
