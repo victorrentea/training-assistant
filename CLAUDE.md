@@ -25,7 +25,8 @@ Host panel credentials: `~/.training-assistants-secrets.env` (`HOST_USERNAME`, `
 
 - **No frontend build step**: plain HTML + vanilla JS — no npm, no bundler, no framework
 - **No large data through host machine**: large-file downloads (e.g. slide PDFs from Google Drive) must happen on Railway backend, not the daemon
-- **UUID-based identity**: participants identified by UUID (not name). First WS message must be `set_name`. Host cookie (`is_host=1`) switches UUID storage to `sessionStorage` for multi-tab testing
+- **UUID-based identity**: participants identified by UUID (not name). First WS message must be `set_name`. The UUID is kept in `localStorage` (one identity per browser profile; the old `is_host` cookie → `sessionStorage` switch is gone: that cookie is httponly). Testing as several participants means several browser contexts (incognito, profiles, Playwright contexts)
+- **One live tab per browser** (`static/tab-lease.js`): per (page kind, session, identity) only the newest tab stays live; an older one closes, or steps aside to `/static/inactive-tab.html`. Separate browser contexts never collide
 - **Votes are mutable**: participants can change their vote at any time while the quiz is open; the last vote timestamp is used for scoring
 - **Disabled buttons on empty input**: all input+button pairs must disable the button when input is empty/whitespace-only
 - **Consistent tab button styling**: all host tab-bar buttons share the same `.tab-btn` visual treatment — no special backgrounds/borders/colors on individual buttons

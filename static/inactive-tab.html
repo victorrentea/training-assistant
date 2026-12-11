@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Interact · open in another tab</title>
+<link rel="icon" type="image/svg+xml" href="/static/favicon-participant.svg">
+<script src="/static/theme.js"></script>
+<!-- Where a tab goes when a newer Interact tab of the same session took over (static/tab-lease.js).
+     Nothing runs here: no socket, no timer. The button makes this tab the live one again. -->
+<style>
+  html, body { height: 100%; margin: 0; }
+  body { display: flex; align-items: center; justify-content: center; padding: 1.5rem; box-sizing: border-box;
+         background: #12151a; color: #dce4e9; font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; text-align: center; }
+  .card { max-width: 26rem; }
+  .icon { font-size: 2.6rem; line-height: 1; margin-bottom: .9rem; }
+  h1 { font-size: 1.25rem; font-weight: 650; margin: 0 0 .4rem; }
+  p { margin: 0 0 1.4rem; color: #9aa5ab; font-size: .95rem; }
+  button { font: inherit; font-weight: 600; padding: .6rem 1.3rem; border-radius: 999px; border: 0; cursor: pointer;
+           background: #4555ba; color: #fff; }
+  button:hover { background: #5566cc; }
+  button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  /* static/theme.js sets html.light / html.dark, as on every Interact page. */
+  html.light body { background: #f7f9fb; color: #161d1f; }
+  html.light p { color: #5e6b70; }
+  html.light button:focus-visible { outline-color: #161d1f; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="icon">🗂️</div>
+  <h1>Interact is open in another tab</h1>
+  <p>This tab stepped aside so it does not use your browser's memory twice.</p>
+  <button id="use-here" type="button" autofocus>Use Interact in this tab</button>
+</div>
+<script src="/static/tab-lease.js"></script>
+<script>
+  // Reloading the page this tab came from claims the lease again: the other tab gives way.
+  document.getElementById('use-here').addEventListener('click', function () {
+    var back = '/';
+    try { back = decodeURIComponent(location.hash.slice(1)); } catch (e) {}
+    location.replace(TabLease.safeReturnPath(back));
+  });
+</script>
+</body>
+</html>

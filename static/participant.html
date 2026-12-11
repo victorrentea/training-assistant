@@ -246,6 +246,23 @@ aside .nav-item{padding-top:.25rem;padding-bottom:.25rem}
 </style>
 <script>document.fonts.ready.then(function(){var s=function(){document.body.style.visibility='visible'};if(document.body)s();else document.addEventListener('DOMContentLoaded',s)})</script>
 <script src="/static/emoji-float.js"></script>
+<script src="/static/tab-lease.js?v=687f7db9"></script>
+<script>
+// Who this browser is: one uuid in localStorage, shared by all its tabs. Defined here, first,
+// because the one-live-tab lease (static/tab-lease.js) is keyed by it and is claimed right
+// away — an older tab of this session and person gives way as soon as this one starts loading.
+var _uuidStore = localStorage;
+var _myUUID = (function() {
+  var key = 'workshop_participant_uuid';
+  var uid = _uuidStore.getItem(key);
+  if (!uid) { uid = crypto.randomUUID(); _uuidStore.setItem(key, uid); }
+  return uid;
+})();
+(function () {
+  var sid = (location.pathname.split('/')[1] || '').toLowerCase();
+  if (sid) TabLease.claimPage(TabLease.leaseKey('pax', sid, _myUUID));
+})();
+</script>
 <script defer src="/static/idle-animations.js?v=f39631da"></script>
 <script src="/static/aishare-chart.js?v=ef034515"></script>
 <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
@@ -5462,13 +5479,7 @@ function _updateScoreBadge(score, earned) {
   }
 }
 
-var _uuidStore = localStorage;
-var _myUUID = (function() {
-  var key = 'workshop_participant_uuid';
-  var uid = _uuidStore.getItem(key);
-  if (!uid) { uid = crypto.randomUUID(); _uuidStore.setItem(key, uid); }
-  return uid;
-})();
+// _uuidStore / _myUUID: defined in <head>, next to the one-live-tab lease that needs them.
 var _isFirstVisit = !_uuidStore.getItem('workshop_participant_uuid_seen');
 var _myName = '';
 
@@ -8414,6 +8425,14 @@ document.addEventListener('visibilitychange', function() {
   if (document.visibilityState === 'visible') _reloadIfPageStale();
 });
 _reloadIfPageStale();
+// ── One live tab per participant per browser (static/tab-lease.js, claimed in <head>) ──
+// A newer tab of the same session and person: drop the socket (no reconnect); TabLease then
+// closes this tab or steps aside to the inactive page.
+TabLease.beforeLeave = function () {
+  _redirecting = true;               // the socket's onclose must not reconnect
+  clearTimeout(_wsReconnectTimer);
+  _abandonSocket();
+};
 var _wsReconnectAttempts = 0;
 // Set true once a `redirect` frame has been received / navigation is underway.
 // The gateway sends {type:redirect,url:...} immediately before close(1008) for a

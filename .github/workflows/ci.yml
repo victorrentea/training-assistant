@@ -31,6 +31,9 @@ jobs:
       - name: Talk notes JS unit tests
         run: node tests/test_talk_notes_js.js
 
+      - name: One live tab JS unit tests
+        run: node tests/test_tab_lease_js.js
+
   e2e:
     runs-on: ubuntu-latest
     needs: checks

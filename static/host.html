@@ -6,6 +6,12 @@
   <title>Workshop - Host Panel</title>
   <link rel="icon" type="image/svg+xml" href="/static/favicon-host.svg" />
   <script src="/static/theme.js?v=b0491bf6"></script>
+  <script src="/static/tab-lease.js?v=687f7db9"></script>
+  <script>
+    // One live host panel per browser and session (static/tab-lease.js), claimed before the
+    // heavy scripts load: an older panel tab gives way as soon as this one starts loading.
+    TabLease.claimPage(TabLease.leaseKey('host', location.pathname.split('/')[2], ''));
+  </script>
   <link rel="stylesheet" href="/static/common.css?v=10" />
   <link rel="stylesheet" href="/static/host.css?v=11" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />

@@ -6,6 +6,15 @@
 
   const UPLOAD_CLEANUP_MINUTES = 5; // hide download icon + delete file after this many minutes
   let ws = null;
+  // One live host panel per browser and session (static/tab-lease.js, claimed in host.html's
+  // <head>): a newer panel tab makes this one drop its socket (no reconnect); TabLease then
+  // closes the tab or steps aside to /static/inactive-tab.html.
+  // (Another browser or machine still takes the panel over through the relay's 'kicked' frame.)
+  let _tabGaveWay = false;
+  TabLease.beforeLeave = () => {
+    _tabGaveWay = true;
+    try { if (ws) ws.close(); } catch (e) {}
+  };
   let currentQuiz = null;
   let quizActive = false;
   let voteCounts = [];
@@ -290,7 +299,7 @@
         .catch(err => console.error('Failed to fetch host state:', err));
       _refreshHostSlidesCatalog().catch(() => {});
     };
-    ws.onclose = () => { setBadge(false); if (!_kicked) setTimeout(connectWS, 3000); };
+    ws.onclose = () => { setBadge(false); if (!_kicked && !_tabGaveWay) setTimeout(connectWS, 3000); };
     ws.onmessage = (e) => {
       const msg = JSON.parse(e.data);
       if (window._otelExtractWsTrace) window._otelExtractWsTrace(msg);
