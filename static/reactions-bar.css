@@ -70,38 +70,35 @@
 :where(html.dark) .emoji-stack-btn.abcd-ticked::after { box-shadow: 0 0 0 2px rgb(18, 21, 26); }
 
 /* ── Floating reactions window (Document Picture-in-Picture, static/reactions-float.js) ──
-   The same bar, moved into an always-on-top mini window, as small as it can be: the base
-   emoji ("chapters") go down a left column, and the right column shows the stack of the
-   one last hovered, which stays until another base is hovered (Victor, 2026-12-11 - every
-   stack stood open as its own column until then, a window twice as wide). Self-contained
-   on purpose: the host panel has no Tailwind, so the button metrics are spelled out here
-   instead of coming from the utility classes. */
-html.rx-pip { --rx-cell: 2.45rem; --rx-pad: .35rem; --rx-gap: .45rem; }
+   The same bar, moved into an always-on-top mini window. Every stack stands open as a
+   column over its base, so each reaction is one click away with no hover in a small
+   window. Self-contained on purpose: the host panel has no Tailwind, so the button
+   metrics are spelled out here instead of coming from the utility classes. */
 html.rx-pip, html.rx-pip body { height: 100%; margin: 0; }
-html.rx-pip body { display: block; overflow: hidden; visibility: visible;
+html.rx-pip body { display: flex; align-items: flex-end; justify-content: center; overflow: hidden; visibility: visible;
   background: rgb(247, 249, 251); color: #161d1f; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
 html.rx-pip.dark body { background: rgb(18, 21, 26); color: #dce4e9; }
-/* The left column; the stacks sit beside it, absolutely, all in the same place. The right
-   padding keeps the stack column and the A/B/C/D shares to its right inside the bar. */
-html.rx-pip #emoji-main-bar { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: .1rem;
-  width: auto; max-width: none; height: auto; margin: 0;
-  padding: var(--rx-pad) calc(var(--rx-gap) + var(--rx-cell) + 6.5rem) var(--rx-pad) var(--rx-pad);
+html.rx-pip #emoji-main-bar { display: flex; flex-direction: row; align-items: flex-end; justify-content: center; gap: .1rem;
+  width: auto; max-width: none; height: auto; margin: 0; padding: .35rem 6.5rem .4rem .35rem;
   background: none; border: 0; box-shadow: none; border-radius: 0; -webkit-backdrop-filter: none; backdrop-filter: none; }
-html.rx-pip .emoji-group { position: static; flex: none; }
-/* (also over .stack-open's own rules, which place it above the base in the page's bar) */
-html.rx-pip .emoji-group > .emoji-stack { position: absolute; top: var(--rx-pad); left: calc(var(--rx-pad) + var(--rx-cell) + var(--rx-gap)); bottom: auto;
-  transform: none; padding: 0; transition: none; opacity: 0; visibility: hidden; pointer-events: none; }
-html.rx-pip .emoji-group.stack-open > .emoji-stack { transform: none; opacity: 1; visibility: visible; pointer-events: auto; }
-/* Read top-down: the entry next to the base in the page's bar comes last, at the bottom. */
+html.rx-pip .emoji-group { flex-direction: column-reverse; align-items: center; flex: none; }
+/* (also over .stack-open, which the hover handlers still toggle) */
+html.rx-pip .emoji-group > .emoji-stack, html.rx-pip .emoji-group.stack-open > .emoji-stack { position: static; transform: none; opacity: 1; visibility: visible; pointer-events: auto;
+  padding: 0 0 .1rem; transition: none; }
 html.rx-pip .emoji-stack-list { padding: 0; gap: .1rem; background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 html.rx-pip .emoji-group.has-stack > .emoji-base::before { display: none; }
-html.rx-pip #emoji-main-bar .emoji-btn { width: var(--rx-cell); height: var(--rx-cell); font-size: 1.4rem; line-height: 1; flex: none;
+html.rx-pip #emoji-main-bar .emoji-btn { width: 2.45rem; height: 2.45rem; font-size: 1.4rem; line-height: 1; flex: none;
   display: flex; align-items: center; justify-content: center; padding: 0; margin: 0;
   border: 0; border-radius: 9999px; background: none; color: inherit; cursor: pointer; }
-/* Which chapter the right column shows: a quiet tile behind its base. */
-html.rx-pip #emoji-main-bar .emoji-group.stack-open > .emoji-btn.emoji-base { background: var(--abcd-tile); }
-html.rx-pip #emoji-tv-sep { align-self: stretch; width: auto; height: 1px; margin: .2rem .35rem; background: currentColor; opacity: .2; flex: none; }
+html.rx-pip #emoji-tv-sep { align-self: stretch; width: 1px; height: auto; margin: .35rem .2rem; background: currentColor; opacity: .2; flex: none; }
+/* The 👍 column (it holds the A/B/C/D vote) goes last: its shares ("50% of 20👥") then
+   spread into the free space on the right instead of over the next column. The stand-alone
+   buttons (🖥️, and 🔔 when it is on) and their separator move to the front to make room. */
+html.rx-pip .emoji-group:has(.emoji-stack-btn[data-emoji="🇦"]) { order: 1; }
+html.rx-pip #emoji-main-bar > button { order: -2; }
+html.rx-pip #emoji-tv-sep { order: -1; }
 html.rx-pip .abcd-pct { left: calc(100% + .15rem); font-size: .72rem; padding: .1rem .45rem; }
-/* "React to Victor" on the participants' window (opts.heading). */
-html.rx-pip .rx-pip-heading { height: 20px; line-height: 20px; padding: .2rem var(--rx-pad) 0 calc(var(--rx-pad) + .3rem); box-sizing: border-box;
-  font-size: .68rem; font-weight: 600; letter-spacing: .02em; opacity: .55; white-space: nowrap; }
+/* "React to Victor" over the participants' window (opts.heading), in its top-left corner:
+   the bar is pinned to the bottom, so the line takes the room the window adds for it. */
+html.rx-pip .rx-pip-heading { position: absolute; top: 0; left: 0; height: 20px; line-height: 20px; padding: .15rem .6rem 0;
+  font-size: .68rem; font-weight: 600; letter-spacing: .02em; opacity: .55; white-space: nowrap; pointer-events: none; }
