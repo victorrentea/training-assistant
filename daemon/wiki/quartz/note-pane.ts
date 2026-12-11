@@ -907,71 +907,7 @@ function tellParent(msg: { type: string; [key: string]: unknown }) {
   if (embedded) window.parent.postMessage(msg, window.location.origin)
 }
 
-// The graph's menu (patch-graph.py builds it), for the participant page around an
-// embedded wiki: there the menu is hidden (custom.scss) and the page lists the same
-// entries under its sidebar's Wiki row, sending each click back (Victor, 2026-12-09).
-// Sent again whenever an entry shows, hides, is ticked or changes its text.
-let mirrored: HTMLElement | null = null
-const menuWatch = new MutationObserver(() => queueMenu())
-let menuQueued = false
-
-function queueMenu() {
-  if (menuQueued) return
-  menuQueued = true
-  setTimeout(() => {
-    menuQueued = false
-    sendMenu()
-  }, 30)
-}
-
-// What a click on an entry lands on: its checkbox, the button inside it, or itself.
-function menuTarget(el: HTMLElement): HTMLElement | null {
-  const inner = el.querySelector<HTMLElement>("input[type=checkbox], button")
-  return inner ?? (el.matches("button, a") ? el : null)
-}
-
-function sendMenu() {
-  if (!mirrored?.isConnected) return
-  const items = [...mirrored.children].flatMap((child) => {
-    const el = child as HTMLElement
-    if (!el.dataset.menu || el.hidden) return []
-    const base = { id: el.dataset.menu, icon: el.dataset.icon }
-    if (el instanceof HTMLDetailsElement) {
-      return [{
-        ...base,
-        label: el.querySelector("summary")?.textContent?.trim() ?? "",
-        lead: el.querySelector(".graph-sources-lead")?.textContent ?? "",
-        children: [...el.querySelectorAll("li")].map((li) => ({
-          label: li.textContent ?? "",
-          go: li.querySelector<HTMLElement>("a")?.dataset.go,
-        })),
-      }]
-    }
-    const target = menuTarget(el)
-    const box = target instanceof HTMLInputElement ? target : null
-    return [{
-      ...base,
-      // Without the glyph the pill starts with: the sidebar's row has an icon instead.
-      label: el.dataset.label ?? (el.textContent ?? "").trim().replace(/^[^\p{L}\p{N}]+/u, ""),
-      tip: el.dataset.tip ?? target?.dataset.tip,
-      checked: box ? box.checked : undefined,
-      clickable: target !== null,
-      tone: el.className,
-    }]
-  })
-  tellParent({ type: "wiki-menu", items })
-}
-
-export function mirrorMenu(menu: HTMLElement) {
-  if (!embedded) return
-  menuWatch.disconnect()
-  mirrored = menu
-  menuWatch.observe(menu, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["hidden", "class"] })
-  menu.addEventListener("change", queueMenu)
-  queueMenu()
-}
-
-// A source in the menu's "How is this generated?" that the participant page shows: its
+// A source in the menu's "Generated at" list that the participant page shows: its
 // tab there - in the page around an embedded wiki, in a new tab from the wiki alone.
 const SOURCE_TABS: Record<string, string> = { notes: "notes", "seen-slides": "slides", links: "summary", shorts: "summary", files: "files" }
 
@@ -987,17 +923,6 @@ export function goToSource(where: string) {
 window.addEventListener("message", (e) => {
   if (!embedded || e.source !== window.parent || e.origin !== window.location.origin) return
   const msg = e.data
-  // The participant page's copy of the graph's menu: a click on one of its rows, or
-  // the page asking for the menu again (see mirrorMenu above).
-  if (msg?.type === "wiki-menu-click") {
-    const el = [...(mirrored?.children ?? [])].find((c) => (c as HTMLElement).dataset.menu === msg.id) as HTMLElement | undefined
-    if (el && !el.hidden) menuTarget(el)?.click()
-    return
-  }
-  if (msg?.type === "wiki-menu-request") {
-    sendMenu()
-    return
-  }
   // The notes the trainer starred (see "Key takeaways" below), on load and on change.
   if (msg?.type === "wiki-takeaways") {
     if (Array.isArray(msg.slugs)) applyTakeaways(msg.slugs.filter((s: unknown) => typeof s === "string"))
@@ -1283,7 +1208,6 @@ function showDayFilter() {
   if (!host) {
     const which = shown.join(", ")
     dayPill.textContent = shown.length === 1 ? `Day ${which} only` : `Days ${which} only`
-    dayPill.dataset.tip = `Victor shows only the notes of day ${which}`
     return
   }
   const lit = shown.length ? shown : days
@@ -1293,12 +1217,6 @@ function showDayFilter() {
       const on = lit.includes(d)
       const button = Object.assign(document.createElement("button"), { className: "graph-day-toggle", textContent: `${d}` })
       button.classList.toggle("on", on)
-      button.dataset.tip =
-        on && lit.length === 1
-          ? `Day ${d}'s notes show to everyone - tick another day to show it too`
-          : on
-            ? `Day ${d}'s notes show to everyone - click to hide them`
-            : `Day ${d}'s notes are hidden from everyone - click to show them`
       button.addEventListener("click", () => toggleDay(d))
       return button
     }),
@@ -1312,10 +1230,7 @@ function greyPastBox(): HTMLElement {
   const label = Object.assign(document.createElement("label"), { className: "graph-day-grey" })
   const box = Object.assign(document.createElement("input"), { type: "checkbox", checked: greyPast })
   box.addEventListener("change", () => toggleGreyPast())
-  label.append(box, "grey earlier")
-  label.dataset.tip = greyPast
-    ? "With two days or more shown, earlier days' stars shine grey for everyone, today's gold - untick: all gold"
-    : "Every star shines gold for everyone - tick: earlier days' stars turn grey, so today's stand out"
+  label.append(Object.assign(document.createElement("span"), { textContent: "grey earlier" }), box)
   return label
 }
 
@@ -1532,7 +1447,6 @@ export function roundBadge(): HTMLElement {
 // participants clicked Done (🏁) looking through the wiki. A count of users, so it
 // sits with them, not inside the stars toggle. The trainer's only.
 const donePill = Object.assign(document.createElement("div"), { className: "graph-done", hidden: true })
-donePill.dataset.tip = "Participants who clicked Done looking through the wiki"
 
 export function doneBadge(): HTMLElement {
   showDone()
@@ -1566,9 +1480,6 @@ function showRound() {
       textContent: revealed ? "👀 Stars shared" : "🙈 Stars private",
     })
     toggle.classList.toggle("on", revealed)
-    toggle.dataset.tip = revealed
-      ? "Everyone sees everyone's stars - click to hide them again: each sees only their own, and 🏁 starts over"
-      : "Each participant sees only their own stars - click to show everyone's stars to everyone"
     toggle.addEventListener("click", () => toggleRevealed(!revealed))
     roundPill.replaceChildren(toggle)
   }
@@ -1684,7 +1595,6 @@ function sweepStarHint(hint: HTMLElement, after: number) {
 // confetti flies from it and it pops, on every graph - the projector's included - to
 // draw in the rest of the room (Victor, 2026-11-09). Hidden while nobody has starred.
 const starrersPill = Object.assign(document.createElement("div"), { className: "graph-starrers" })
-starrersPill.dataset.tip = "Participants who starred at least one note"
 let starrersShown: number | null = null // null until the first count: no confetti for those already there
 
 export function starrersBadge(): HTMLElement {

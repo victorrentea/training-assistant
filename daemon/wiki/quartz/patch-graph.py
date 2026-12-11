@@ -461,7 +461,7 @@ PATCHES = [
      'import "./tooltip.js"\n'
      'import { BadgeColors, EditPencil, NoteBadge, loadBadges, loadWikiMeta, makeBadge } from "./graph-badges"\n'
      'import { COMET_MS, DotShine, FLASH_MS, TakeawayColors, TakeawayMark, CHEVRON_HIT_RADIUS, baselineOf, drawAim, drawChevrons, drawComet, drawFlash, framingPan, hoverGlow, nextStarCue } from "./graph-takeaway"\n'
-     'import { PaneGraph, connectGraph, dayFilter, disconnectGraph, dotSeen, goToSource, mirrorMenu, dotShine, graphDrew, graphFrozen, greyPastDays, isEdited, isFollowed, isSeen, noteDays, onHostMachine, doneBadge, resetSeen, roundBadge, saveView, savedView, setFollowed, setGraphFrozen, setShowHome, shineOf, showHome, shownDays, showNoGraphNotice, starMode, starrersBadge, starsReadOnly, starsSettled, starsWon, toggleNote, toggleStar, toggleTakeaway, warmNote } from "./note-pane"\n'
+     'import { PaneGraph, connectGraph, dayFilter, disconnectGraph, dotSeen, goToSource, dotShine, graphDrew, graphFrozen, greyPastDays, isEdited, isFollowed, isSeen, noteDays, onHostMachine, doneBadge, resetSeen, roundBadge, saveView, savedView, setFollowed, setGraphFrozen, setShowHome, shineOf, showHome, shownDays, showNoGraphNotice, starMode, starrersBadge, starsReadOnly, starsSettled, starsWon, toggleNote, toggleStar, toggleTakeaway, warmNote } from "./note-pane"\n'
      '// The outline of a shining note\'s yellow label, over its burst, in --wiki-outline: black\n'
      '// on dark, the page colour on light. Every other\n'
      '// label has the same outline, invisible: an outline widens the text, and a label\n'
@@ -705,7 +705,6 @@ PATCHES = [
     const reset = document.createElement("button")
     reset.className = "graph-reset"
     reset.textContent = "⟲ Reset layout"
-    reset.dataset.tip = "Dragged dots and zoom back to where the graph opened"
     // Only while the graph is not frozen: frozen, no dot can have been dragged (Victor, 2026-12-09).
     reset.hidden = graphFrozen()
     reset.addEventListener("click", () => {
@@ -713,13 +712,14 @@ PATCHES = [
       cleanupGlobalGraphs()
       void renderGlobalGraph()
     })
-    // A pill with a checkbox in it, for the settings that stay on or off (Victor, 2026-10-29).
+    // A row with a checkbox, for the settings that stay on or off (Victor, 2026-10-29): the
+    // box after the label, every box of the menu in one column (Victor, 2026-12-11).
     const checkboxPill = (className: string, label: string, checked: boolean, onChange: (on: boolean) => void) => {
       const pill = document.createElement("label")
       pill.className = className
       const box = Object.assign(document.createElement("input"), { type: "checkbox", checked })
       box.addEventListener("change", () => onChange(box.checked))
-      pill.append(box, label)
+      pill.append(Object.assign(document.createElement("span"), { textContent: label }), box)
       return pill
     }
     // Next to it, Show Home shows or hides the Home dot: it links to every note,
@@ -734,21 +734,21 @@ PATCHES = [
     const resetSeenPill = document.createElement("button")
     resetSeenPill.className = "graph-reset graph-reset-seen"
     resetSeenPill.textContent = "↺ Reset seen nodes"
-    resetSeenPill.dataset.tip = "Mark every note unread again, on this browser"
     resetSeenPill.addEventListener("click", () => {
       resetSeen()
       cleanupGlobalGraphs()
       void renderGlobalGraph()
     })
-    // Last in the menu, folded until clicked: what the wiki was written from (top-right,
-    // unfolding on hover, until 2026-12-09; a line along the bottom until 2026-10-21).
-    // The summary says who wrote the sentences: GPT, since training-summarizer has Sol
-    // write them, and when the site was built. Most telling first: what was said, the
+    // Last in the menu, folded until clicked: when the site was built, "Generated at 18:26"
+    // ("How is this generated? · 18:26" until 2026-12-11), unfolding into what the wiki was
+    // written from (top-right, unfolding on hover, until 2026-12-09; a line along the
+    // bottom until 2026-10-21). The list says who wrote the sentences: GPT, since
+    // training-summarizer has Sol write them. Most telling first: what was said, the
     // notes, the slides; the Zoom chat only on a day a note cites it. A source the
     // participant page shows is a link to it there (note-pane.ts goToSource).
     const sources = document.createElement("details")
     sources.className = "graph-sources"
-    const sourcesTitle = Object.assign(document.createElement("summary"), { textContent: "How is this generated?" })
+    const sourcesTitle = Object.assign(document.createElement("summary"), { textContent: "Sources" })
     const sourcesLead = Object.assign(document.createElement("div"), { className: "graph-sources-lead", textContent: "GPT-generated from:" })
     const sourcesList = document.createElement("ul")
     sources.append(sourcesTitle, sourcesLead, sourcesList)
@@ -786,12 +786,7 @@ PATCHES = [
       const time = built.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
       const today = built.toDateString() === new Date().toDateString()
       const day = built.toLocaleDateString([], { day: "numeric", month: "short" })
-      const stamp = Object.assign(document.createElement("span"), {
-        className: "graph-sources-built",
-        textContent: ` · ${today ? time : `${day}, ${time}`}`,
-      })
-      stamp.dataset.tip = `Built ${built.toLocaleString()}`
-      sourcesTitle.append(stamp)
+      sourcesTitle.textContent = `Generated ${today ? "at" : `${day},`} ${time}`
     })
     // Top-left: whose workshop this is - the session's title (the site's, as
     // "AI@Client", from the sidebar's page title) and the trainer (Victor, 2026-10-29).
@@ -802,8 +797,9 @@ PATCHES = [
     })
     // Last of the pills that are always there: Freeze graph (note-pane.ts graphFrozen),
     // ticked unless the reader unticked it. The dots stay where they are either way;
-    // unticked, they can be dragged and the graph is drawn every frame again.
-    const freeze = checkboxPill("graph-reset graph-freeze", "Freeze graph (save CPU)", graphFrozen(), (on) => {
+    // unticked, they can be dragged and the graph is drawn every frame again. Why to
+    // keep it ticked, only on hover (Victor, 2026-12-11: "(save CPU)" was in the label).
+    const freeze = checkboxPill("graph-reset graph-freeze", "Freeze graph", graphFrozen(), (on) => {
       setGraphFrozen(on)
       reset.hidden = on
       keepLayout = true
@@ -811,66 +807,54 @@ PATCHES = [
       keepLayout = false
       void renderGlobalGraph()
     })
-    freeze.dataset.tip = "The dots stand still, so the graph is drawn only when it has something to show: easier on your laptop. Untick to drag them around."
-    // All of them one under the other, a menu down the left edge (Victor, 2026-12-09 - a
-    // row of pills along the bottom until then, which a narrow window cut off). Reset
-    // layout comes after Freeze graph, the tick that decides whether it shows. Embedded,
-    // the participant page lists them under its sidebar's Wiki row instead
-    // (note-pane.ts mirrorMenu): `as` names each one there, with its icon and label.
+    freeze.dataset.tip = "Save CPU"
+    // All of them one under the other, a menu drawn out of the left edge (Victor,
+    // 2026-12-09 - a row of pills along the bottom until then, which a narrow window cut
+    // off; one panel, not a column of pills, since 2026-12-11). The same in the
+    // participant page's Wiki tab as on its own (listed under that page's Wiki row
+    // 2026-12-09..11). Reset layout comes after Freeze graph, the tick that decides
+    // whether it shows. Tooltips only where the label can't say it (Victor, 2026-12-11).
     const menu = document.createElement("nav")
     menu.className = "graph-menu"
-    const as = <T extends HTMLElement>(el: T, id: string, icon: string, label?: string) => {
-      Object.assign(el.dataset, { menu: id, icon })
-      if (label) el.dataset.label = label
-      return el
-    }
-    menu.append(
-      as(home, "home", "home"),
-      as(resetSeenPill, "reset-seen", "restart_alt", "Reset seen nodes"),
-      as(freeze, "freeze", "ac_unit"),
-      as(reset, "reset-layout", "refresh", "Reset layout"),
-    )
+    menu.append(home, resetSeenPill, freeze, reset)
     container.append(title, menu)
     // Only on the trainer's machine, right of Home: the notes he opens here are the ones
     // his participants' Follow rings in yellow (Victor, 2026-10-16), while ticked: unticked,
     // he browses without them seeing (Victor, 2026-10-29).
     if (onHostMachine()) {
       const followed = checkboxPill("graph-followed", "Followed by participants", isFollowed(), setFollowed)
-      followed.dataset.tip = "Ticked, the note you open here is ringed in yellow for everyone who ticks Follow"
-      menu.append(as(followed, "followed", "my_location"))
+      menu.append(followed)
     }
     // After the pills on the left: the wiki to take home (daemon/wiki/downloads.py) -
     // the site as it looks, to open from disk, and the vault for Obsidian, a
     // pair: "⤓ HTML" "⤓ for Obsidian" (Victor, 2026-10-23). The files sit in the site's downloads/ folder, next to its script.
     const siteRoot = document.querySelector<HTMLScriptElement>('script[src$="postscript.js"]')?.src ?? location.href
     // Not in a downloaded copy opened from disk: it has no downloads/ of its own.
-    for (const [label, file, tip] of location.protocol === "file:" ? [] : [
-      ["⤓ HTML", "wiki-site.zip", "This wiki as you see it, to open from disk: unzip, then open index.html"],
-      ["⤓ for Obsidian", "wiki-obsidian.zip", "The notes as Markdown, a vault to open in Obsidian; stars in each note's frontmatter"],
+    for (const [label, file] of location.protocol === "file:" ? [] : [
+      ["⤓ HTML", "wiki-site.zip"],
+      ["⤓ for Obsidian", "wiki-obsidian.zip"],
     ]) {
       const a = Object.assign(document.createElement("a"), { className: "graph-reset graph-download", textContent: label })
       a.href = new URL(`downloads/${file}`, siteRoot).href
       a.download = file
-      a.dataset.tip = tip
-      menu.append(as(a, file, "download", `Download ${label.slice(2)}`))
+      menu.append(a)
     }
     // Last in the row: how many participants starred at least one note, confetti each
     // time one more does, to draw in the rest of the room (note-pane.ts; Victor, 2026-11-09).
     const starrers = starrersBadge()
-    menu.append(as(starrers, "starrers", "star"))
+    menu.append(starrers)
     // The trainer's only, after it: how many clicked Done (🏁) looking through the wiki -
     // a count of users, so it sits next to the starrers (note-pane.ts doneBadge).
     const done = doneBadge()
-    menu.append(as(done, "done", "flag"))
+    menu.append(done)
     // The trainer's only, after it: whether the room sees everyone's stars or only their
     // own (note-pane.ts roundBadge).
     const round = roundBadge()
-    menu.append(as(round, "round", "visibility"))
+    menu.append(round)
     // After it, where the trainer looks while picking: the days the graph shows, for a
     // wiki of two days or more, known once the notes' index has loaded (note-pane.ts).
     const day = dayFilter([])
-    menu.append(day, as(sources, "sources", "info"))
-    mirrorMenu(menu)
+    menu.append(day, sources)
     void fetchData.then((index) => {
       const wikiDays = new Set(Object.values(index).flatMap((details) => noteDays(details.content)))
       dayFilter([...wikiDays].sort((a, b) => a - b))
