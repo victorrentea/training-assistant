@@ -51,6 +51,7 @@ EMOJI_CATALOG: list[EmojiDef] = [
     EmojiDef(emoji="🍔", title="", section="stacked", stack_of="☕"),
     EmojiDef(emoji="🌮", title="", section="stacked", stack_of="☕"),
     EmojiDef(emoji="🍩", title="", section="stacked", stack_of="☕"),
+    EmojiDef(emoji="🍗", title="", section="stacked", stack_of="☕"),
     # ❤️ — positive emotions
     EmojiDef(emoji="❤️", title="", section="primary"),
     EmojiDef(emoji="🔥", title="", section="stacked", stack_of="❤️"),
