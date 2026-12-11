@@ -133,7 +133,7 @@ function _renderAbcdPoll() {
     var n = _abcdPoll ? (_abcdPoll.counts[letter] || 0) : null;
     if (n === null) { if (label) label.remove(); return; }
     if (!label) {
-      // Beside the button, not inside it: the hover glow (a filter) would outline the label too.
+      // Beside the button, not inside it: the button's hover look would cover the label too.
       label = list.ownerDocument.createElement('span');
       label.className = 'abcd-pct';
       label.dataset.emoji = letter;
@@ -175,7 +175,7 @@ function renderEmojiBar(catalog) {
       g.stack.forEach(function(def) {
         var b = document.createElement('button');
         b.type = 'button';
-        b.className = EMOJI_BTN_CLASS + ' emoji-stack-btn';
+        b.className = EMOJI_BTN_CLASS + ' emoji-stack-btn' + (ABCD_LETTERS.indexOf(def.emoji) >= 0 ? ' abcd-btn' : '');
         b.dataset.emoji = def.emoji;
         b.dataset.tipSide = '';
         b.textContent = def.emoji;

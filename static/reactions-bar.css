@@ -52,6 +52,11 @@
 :root { --emoji-glow: drop-shadow(2px 0 0 var(--emoji-outline)) drop-shadow(-2px 0 0 var(--emoji-outline)) drop-shadow(0 2px 0 var(--emoji-outline)) drop-shadow(0 -2px 0 var(--emoji-outline)) drop-shadow(0 0 6px var(--emoji-outline)); }
 @media (hover: hover) { .emoji-btn:hover { filter: var(--emoji-glow); } }
 .emoji-stack .emoji-stack-btn.is-target { filter: var(--emoji-glow); }
+/* Except the A/B/C/D letters: their glyph is already a box, which the outline only blurs into a white blob.
+   They light a rounded tile behind the whole button instead (Victor, 2026-12-11). */
+:root { --abcd-tile: rgba(22, 29, 31, .12); } html.dark { --abcd-tile: rgba(255, 255, 255, .2); }
+@media (hover: hover) { #emoji-main-bar .emoji-btn.abcd-btn:hover { filter: none; background: var(--abcd-tile); border-radius: .8rem; } }
+#emoji-main-bar .emoji-stack .emoji-btn.abcd-btn.is-target { filter: none; background: var(--abcd-tile); border-radius: .8rem; }
 /* The A/B/C/D vote's share: a bubble against the strip's right edge, in the strip's colour, drawn over it. */
 .abcd-pct { position: absolute; left: calc(100% - .5rem); z-index: 2; transform: translateY(-50%); white-space: nowrap; pointer-events: none;
   padding: .15rem .55rem; border-radius: 9999px; font-size: .8rem; font-weight: 700; font-variant-numeric: tabular-nums;
