@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Nightly hermetic test runner. Invoked by launchd at ~02:05 after pmset wakes the Mac.
-# Pulls latest master, ensures Docker is up, runs hermetic tests, emails on failure.
+# Pulls latest main, ensures Docker is up, runs hermetic tests, emails on failure.
 set -uo pipefail
 
 REPO="/Users/victorrentea/workspace/training-assistant"
@@ -50,16 +50,16 @@ if ! docker info >/dev/null 2>&1; then
     docker info >/dev/null 2>&1 || fail "Docker did not start within 2 minutes"
 fi
 
-# 2. Sync to latest master
+# 2. Sync to latest main
 cd "$REPO" || fail "repo not found at $REPO"
-echo "[$(ts)] Fetching origin/master"
-git fetch --quiet origin master || fail "git fetch failed"
-git checkout --quiet master || fail "git checkout master failed"
+echo "[$(ts)] Fetching origin/main"
+git fetch --quiet origin main || fail "git fetch failed"
+git checkout --quiet main || fail "git checkout main failed"
 LOCAL=$(git rev-parse HEAD)
-REMOTE=$(git rev-parse origin/master)
+REMOTE=$(git rev-parse origin/main)
 if [ "$LOCAL" != "$REMOTE" ]; then
-    echo "[$(ts)] Resetting working tree to origin/master ($REMOTE)"
-    git reset --hard --quiet origin/master || fail "git reset failed"
+    echo "[$(ts)] Resetting working tree to origin/main ($REMOTE)"
+    git reset --hard --quiet origin/main || fail "git reset failed"
 fi
 echo "[$(ts)] HEAD = $(git log -1 --oneline)"
 

@@ -541,7 +541,7 @@ async def wiki_takeaway_local(body: WikiTakeawayToggle):
 # participant's graph keeps only those days' notes, so a two-day wiki stays readable
 # while he talks about one of them. His tick in the same pill, grey_past, has the notes
 # of the earlier days shine grey instead of gold, for everyone. Host-machine only, like the takeaways; kept in the
-# session snapshot, so it outlives the daemon restart a push to master brings.
+# session snapshot, so it outlives the daemon restart a push to main brings.
 @local_router.post("/wiki/day", response_model=WikiDay)
 async def wiki_day_local(body: WikiDay):
     from daemon import log

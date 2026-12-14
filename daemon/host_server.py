@@ -376,7 +376,7 @@ def open_host_panel_when_ready(port: int = 1234, timeout: float = 15.0) -> threa
 
     Runs in a background daemon thread so daemon startup is never blocked. The wrapper
     (start.sh) sets DAEMON_OPEN_BROWSER=0 on auto-update restarts, so only a hand-started
-    daemon pops a tab — a restart on every push to master must not spam tabs.
+    daemon pops a tab — a restart on every push to main must not spam tabs.
     """
     url = f"http://127.0.0.1:{port}/host"
 

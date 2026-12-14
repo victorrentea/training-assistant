@@ -4,7 +4,7 @@ Two behaviours are worth the cost of a full-stack run:
 
 1. Live delivery — publishing the form must reveal the left-nav entry on an
    already-connected participant, through the WS broadcast path, with no reload.
-2. Restart survival — the daemon auto-restarts on every push to master. Unlike
+2. Restart survival — the daemon auto-restarts on every push to main. Unlike
    its sibling ``gdrive_url`` (re-resolved from DriveFS at boot), the feedback
    URL exists only in ``<session folder>/feedback-form.json``. If the boot-time
    restore regresses, the link silently vanishes from participant screens
@@ -284,7 +284,7 @@ def test_feedback_link_appears_live_without_reload():
 
 
 def test_feedback_link_survives_daemon_restart():
-    """The regression this feature exists to prevent: a push to master restarts the
+    """The regression this feature exists to prevent: a push to main restarts the
     daemon, and the link must still reach participants afterwards."""
     session_id = fresh_session("FeedbackRestart")
 

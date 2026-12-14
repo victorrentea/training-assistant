@@ -1,7 +1,7 @@
 """Persistence for the end-of-session participant feedback form.
 
 The published FOS form URL lives in the session folder rather than only in
-memory: the daemon auto-restarts on every push to master, and an in-memory-only
+memory: the daemon auto-restarts on every push to main, and an in-memory-only
 URL would silently disappear from participant screens mid-session.
 """
 from __future__ import annotations
@@ -38,7 +38,7 @@ def clear_feedback_form(folder: Path) -> bool:
 
     Deletes the marker rather than blanking it: the boot-time restore keys off
     the file's existence, so a leftover file would resurrect a retracted link on
-    the next daemon restart (which happens on every push to master).
+    the next daemon restart (which happens on every push to main).
     """
     path = folder / FEEDBACK_FORM_FILE
     existed = path.exists()

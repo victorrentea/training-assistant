@@ -2,7 +2,7 @@ name: Sync docs to ai-central
 
 on:
   push:
-    branches: [master]
+    branches: [main]
     paths:
       - docs/**
   workflow_dispatch:

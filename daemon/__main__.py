@@ -1036,7 +1036,7 @@ def run() -> None:
 
     # Boot-time feedback form restore. Unlike gdrive_url (cheap to re-resolve
     # from DriveFS) this URL exists only where we wrote it, so it is read back
-    # from the session folder — the daemon restarts on every push to master and
+    # from the session folder — the daemon restarts on every push to main and
     # participants must not lose the link mid-session.
     if session_name and config.session_folder:
         from daemon.misc.feedback_form import load_feedback_form as _load_feedback_form
@@ -1376,7 +1376,7 @@ def run() -> None:
                             f"Session: {name}",
                         )
                         # Persist the switch now rather than on the next 3s poll: a
-                        # restart inside that window (a push to master) would boot
+                        # restart inside that window (a push to main) would boot
                         # back into the previous session, or none.
                         pending_global_state = _build_global_state()
                         last_global_state_hash, _ = _flush_global_state_backup(

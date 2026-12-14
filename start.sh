@@ -9,7 +9,7 @@
 # NOTE: Desktop overlay has moved to victor-mac repo.
 # NOTE: Wispr cleanup (wispr-addons/app.py) is NOT started here — run it separately.
 #
-# Auto-updates: every 2s, `git fetch` checks for new commits on master.
+# Auto-updates: every 2s, `git fetch` checks for new commits on main.
 # When new code is detected (or daemon exits with code 42), the daemon is
 # stopped, code is pulled, and the outer loop restarts it.
 #
@@ -66,7 +66,7 @@ trap cleanup INT TERM
 # ── Process launcher ──
 
 # 1 only for the first launch: the daemon opens the host panel in the browser.
-# Auto-update restarts (every push to master) must not pop a new tab each time.
+# Auto-update restarts (every push to main) must not pop a new tab each time.
 OPEN_BROWSER="${DAEMON_OPEN_BROWSER:-1}"
 
 start_daemon() {
@@ -84,9 +84,9 @@ start_daemon() {
 LAST_KNOWN_REMOTE_HEAD=""
 
 check_git_updates() {
-  git fetch origin master --quiet 2>/dev/null || return 1
+  git fetch origin main --quiet 2>/dev/null || return 1
   local new_remote_head
-  new_remote_head=$(git rev-parse origin/master 2>/dev/null)
+  new_remote_head=$(git rev-parse origin/main 2>/dev/null)
   [ -z "$new_remote_head" ] && return 1
 
   if [ -z "$LAST_KNOWN_REMOTE_HEAD" ]; then
@@ -114,7 +114,7 @@ stop_all_processes() {
 
 pull_and_rebuild() {
   local new_commits
-  new_commits=$(git log --oneline HEAD..origin/master 2>/dev/null)
+  new_commits=$(git log --oneline HEAD..origin/main 2>/dev/null)
   _log "start" "info" "⬇  Pulling: $new_commits"
   while ! git pull --ff-only 2>&1; do
     _log "start" "error" "git pull failed — fix local changes, retrying in 5s..."
@@ -126,14 +126,14 @@ pull_and_rebuild() {
 initial_pull() {
   _log "start" "info" "🔎 Checking for initial updates..."
 
-  if ! git fetch origin master --quiet 2>/dev/null; then
+  if ! git fetch origin main --quiet 2>/dev/null; then
     _log "start" "warn" "initial git fetch failed — starting with existing code"
     return
   fi
 
-  LAST_KNOWN_REMOTE_HEAD=$(git rev-parse origin/master 2>/dev/null || true)
+  LAST_KNOWN_REMOTE_HEAD=$(git rev-parse origin/main 2>/dev/null || true)
   if [ -z "$LAST_KNOWN_REMOTE_HEAD" ]; then
-    _log "start" "warn" "cannot read origin/master — starting with existing code"
+    _log "start" "warn" "cannot read origin/main — starting with existing code"
     return
   fi
 
