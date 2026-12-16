@@ -18,9 +18,12 @@ should have): after a Railway restart, or when it holds Google's version, it ref
 the whole deck. Anything that goes wrong here returns False, and the caller falls back to
 Google's PDF as before.
 
-A deck with hidden slides is not printed at all: PowerPoint's print leaves them out, so the
-pages no longer line up with the slides, and the print was thrown away after its progress
-bar had been shown (2026-11-23: three such decks, each printed whole once a minute, all day).
+A deck with hidden slides is never sent to Railway: PowerPoint's print leaves them out
+(even with the deck's "print hidden slides" on), so its pages would not line up with the
+slide numbers participants follow, and Google's PDF stays their copy. It is printed for the
+seen slides only (`upload=False`): each page is matched to the visible slide it shows
+(`pptx_slides.printable`). Until 2026-12-16 such a deck was not printed at all, and the
+slides shown from it never reached the session's Seen slides (Modulith, 9 hidden slides).
 
 A print that goes wrong for another reason (a print that never arrived, Railway down) is
 tried again for the same save after ~5 min and once more ~25 min later, then left alone:
@@ -51,6 +54,7 @@ from daemon.slides.pptx_slides import (
     changed_positions,
     fingerprint,
     hidden_slides,
+    printable,
     slide_version,
 )
 
@@ -76,14 +80,14 @@ _clock = time.monotonic
 
 
 class HiddenSlides(RuntimeError):
-    """The deck holds hidden slides: no print of this save can line up with its slides."""
+    """The deck holds hidden slides: no print of it can line up with Railway's slide numbers."""
 
 
 class _Failed(NamedTuple):
     mtime: float  # the save that failed
     tries: int
     at: float  # _clock() of the last try
-    for_good: bool  # no retry can help (hidden slides)
+    for_good: bool  # no retry can help
 
 
 # slug → the failed prints of its current save. In memory: a daemon restart tries once more.
@@ -221,7 +225,9 @@ def attempt(slug: str, source: Path, upload: bool, in_front_ok: bool = True) -> 
         with _lock:
             outcome = _publish(slug, source, upload, in_front_ok)
     except HiddenSlides as exc:
-        log.info("slides", f"No local print for slug={slug}: {exc} — {_note_failure(slug, mtime, for_good=True)}")
+        # Refused before PowerPoint is asked anything: nothing to remember. Not noted as a
+        # failure either, which would keep the seen slides' print of this save waiting.
+        log.info("slides", f"No local print to send for slug={slug}: {exc} — Google's PDF stays the participants' copy")
         return "failed"
     except Exception as exc:  # noqa: BLE001 — whatever fails, Google's PDF is still there
         log.error("slides", f"Local print failed for slug={slug}, falling back to Google Drive: {exc} — "
@@ -236,7 +242,7 @@ def attempt(slug: str, source: Path, upload: bool, in_front_ok: bool = True) -> 
 
 def _publish(slug: str, source: Path, upload: bool = True, in_front_ok: bool = True) -> PrintOutcome:
     hidden = hidden_slides(source)
-    if hidden:
+    if hidden and upload:
         raise HiddenSlides(f"{len(hidden)} hidden slides, which PowerPoint's print leaves out")
     decks, slide_show = pdf_printer.open_decks()
     if source.name not in decks or slide_show:
@@ -244,7 +250,7 @@ def _publish(slug: str, source: Path, upload: bool = True, in_front_ok: bool = T
     if not in_front_ok and save_origin.powerpoint_frontmost():
         return "not_now"
     try:
-        _print_and_send(slug, source, upload)
+        _print_and_send(slug, source, upload, hidden)
         return "done"
     finally:
         # Only the deck and its state are kept between saves.
@@ -252,15 +258,18 @@ def _publish(slug: str, source: Path, upload: bool = True, in_front_ok: bool = T
             (_folder(slug) / leftover).unlink(missing_ok=True)
 
 
-def _print_and_send(slug: str, source: Path, upload: bool = True) -> None:
+def _print_and_send(slug: str, source: Path, upload: bool = True, hidden: list[int] | None = None) -> None:
     """deck.pdf and its state are written as soon as the pages are printed, with no Railway
     sha: if the upload then fails, the pages are still there for the seen slides, and the
-    next call sends the whole deck without printing anything."""
+    next call sends the whole deck without printing anything.
+
+    `hidden` (only without upload): deck.pdf and its fingerprint then hold just the slides
+    PowerPoint prints, page N being the Nth visible slide."""
     folder = _folder(slug)
     folder.mkdir(parents=True, exist_ok=True)
     deck = folder / "deck.pdf"
     state = _load(slug) if deck.exists() else None
-    after = fingerprint(source)
+    after, positions = printable(fingerprint(source), hidden or [])
     changed = changed_positions(state.fingerprint if state else None, after)
 
     if state and changed == []:
@@ -272,7 +281,9 @@ def _print_and_send(slug: str, source: Path, upload: bool = True) -> None:
         return
 
     if state and changed and len(changed) <= max(3, len(after.slides) * _MAX_CHANGED_SHARE):
-        printed = _printed(source.name, as_ranges(changed), folder)
+        # Ranges of the deck's own positions: neighbours in it are both visible, so no
+        # range spans a hidden slide.
+        printed = _printed(source.name, as_ranges([positions[p - 1] for p in changed]), folder)
         cropped, pages = folder / "cropped.pdf", folder / "pages.pdf"
         count = pdf_pages.crop(printed, state.box, cropped)
         if count != len(changed):

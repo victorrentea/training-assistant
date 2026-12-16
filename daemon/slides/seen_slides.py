@@ -14,7 +14,9 @@ if its version matches. When it does not (the slide was edited, or the deck was 
 printed), the slide waits and its deck is printed — but never while PowerPoint is in
 front, where the print's progress bar would cover his work, and never during a slide
 show. Decks outside the slides catalog are printed too, into a local `deck.pdf` that is
-not sent anywhere.
+not sent anywhere — and so are catalog decks with hidden slides, whose print cannot replace
+Google's PDF on Railway (local_publish.py). A slide that is itself hidden is left out: the
+print has no page for it, and the participants' deck does not show it either.
 
 A print is asked for again every minute, but local_publish.py decides whether PowerPoint
 really prints: a save whose print failed is printed again after ~5 and ~25 min, then no
@@ -45,7 +47,7 @@ from pypdf import PdfReader, PdfWriter
 from daemon import log
 from daemon.slides import seen_registry
 from daemon.slides.local_publish import PrintOutcome
-from daemon.slides.pptx_slides import fingerprint, slide_version
+from daemon.slides.pptx_slides import fingerprint, hidden_slide_ids, hidden_slides, slide_version
 from daemon.slides.seen_registry import SeenRegistry, SeenSlide
 
 REGISTRY_FILE = "slides-seen.json"
@@ -177,6 +179,9 @@ class SeenSlides:
         if digest is None:
             log.error(_NAME, f"Seen slides: slide id {slide_id} is not in {source.name}")
             return
+        if slide_id in hidden_slide_ids(source):
+            log.info(_NAME, f"Seen slides: {source.name} #{event.slide} is hidden — not added")
+            return
         with self._lock:
             registry = self.registry(session_id)
             change = seen_registry.record(registry, str(source), event.deck or source.name, slide_id,
@@ -239,9 +244,19 @@ class SeenSlides:
                     continue
                 try:
                     current = dict(fingerprint(source).slides).get(slide.slide_id)
+                    hidden = slide.slide_id in hidden_slide_ids(source)
                 except (OSError, KeyError, ValueError):
-                    current = None
+                    current, hidden = None, False
                 current = slide_version(current) if current is not None else None
+                if hidden:
+                    # Hidden since it was shown: no print will have it. Keep a page it had.
+                    if slide.page is None:
+                        registry.slides.remove(slide)
+                    else:
+                        slide.version = slide.page
+                    log.info(_NAME, f"Seen slides: {source.name} id {slide.slide_id} is hidden now — no new page")
+                    dirty = True
+                    continue
                 if current is None:
                     # The deck or the slide is gone: the version shown can no longer be printed.
                     if slide.page is None:
@@ -400,8 +415,10 @@ def _publish_catalog_deck(slug: str, source: Path) -> PrintOutcome:
     from daemon.slides import local_publish
     from daemon.slides.router import _mark_cache_status
 
-    outcome = local_publish.attempt(slug, source, upload=True, in_front_ok=False)
-    if outcome == "done":
+    # Hidden slides: Railway keeps Google's PDF, the print only gives the seen slides their pages.
+    upload = not hidden_slides(source)
+    outcome = local_publish.attempt(slug, source, upload=upload, in_front_ok=False)
+    if outcome == "done" and upload:
         _mark_cache_status(slug, "cached")
     return outcome
 

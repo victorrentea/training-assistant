@@ -138,7 +138,7 @@ BOX = (0.0, 0.0, 160.0, 90.0)
 def world(tmp_path, monkeypatch):
     """PowerPoint, the printer, Ghostscript and Railway, all in memory."""
     sent: list[tuple[str, dict, list[int]]] = []
-    state = {"open": ["deck.pptx"], "slide_show": False, "printed": [], "refuse_pages": False}
+    state = {"open": ["deck.pptx"], "slide_show": False, "printed": [], "refuse_pages": False, "hidden": set()}
     state.update(now=1000.0, frontmost=False, railway_down=False)
     monkeypatch.setattr(local_publish, "_HOME", tmp_path / "cache")
     monkeypatch.setattr(local_publish, "_failed", {})
@@ -152,7 +152,8 @@ def world(tmp_path, monkeypatch):
         spans = ranges or [(1, state["slides"])]
         files = []
         for i, (first, last) in enumerate(spans):
-            files.append(_pdf(tmp_path / f"job-{len(state['printed'])}-{i}.pdf", [500 + n for n in range(first, last + 1)]))
+            shown = [500 + n for n in range(first, last + 1) if n not in state["hidden"]]  # as PowerPoint does
+            files.append(_pdf(tmp_path / f"job-{len(state['printed'])}-{i}.pdf", shown))
         return files
 
     monkeypatch.setattr(local_publish.pdf_printer, "print_slides", print_slides)
@@ -218,18 +219,40 @@ def test_google_stays_the_fallback_when_powerpoint_cannot_print_it(tmp_path, wor
     assert world["printed"] == [] and world["sent"] == []
 
 
-def test_a_deck_with_hidden_slides_is_never_printed(tmp_path, world):
-    """PowerPoint's print leaves hidden slides out: the pages would not line up with the
-    slides, so the print was thrown away — after showing its progress bar (2026-11-23)."""
-    world["slides"] = 3
+def test_a_deck_with_hidden_slides_is_never_sent_to_railway(tmp_path, world):
+    """PowerPoint's print leaves hidden slides out: its pages would not line up with the
+    slide numbers participants follow, so Google's PDF stays their copy."""
+    world.update(slides=3, hidden={2})
     source = _deck(tmp_path / "deck.pptx", {"256": "one", "257": "two", "258": "three"}, hidden={"257"})
 
     assert local_publish.publish("deck", source) is False
-    assert local_publish.attempt("deck", source, upload=False) == "failed", "not worth asking again for this save"
-    assert world["printed"] == [] and world["sent"] == []
+    assert world["printed"] == [] and world["sent"] == [], "refused before PowerPoint is asked"
 
 
-def test_a_deck_with_hidden_slides_is_not_tried_again_however_long_it_waits(tmp_path, world):
+def test_a_deck_with_hidden_slides_still_gives_the_seen_slides_their_pages(tmp_path, world):
+    """2026-12-16: Modulith has 9 hidden slides, so nothing shown from it reached Seen slides."""
+    world.update(slides=4, hidden={2})
+    slides = {"256": "one", "257": "two", "258": "three", "259": "four"}
+    source = _deck(tmp_path / "deck.pptx", slides, hidden={"257"})
+    assert local_publish.publish("deck", source) is False  # the save's own publish: refused, noted nowhere
+
+    assert local_publish.attempt("deck", source, upload=False) == "done", "the same save prints for the seen slides"
+    assert world["printed"] == [None] and world["sent"] == []
+    versions = {sid: local_publish.slide_version(d) for sid, d in fingerprint(source).slides}
+    deck, page = local_publish.page_of("deck", "258", versions["258"])
+    assert page == 1, "the second page: the hidden slide before it was not printed"
+    assert len(PdfReader(str(deck)).pages) == 3
+    assert local_publish.page_of("deck", "257", versions["257"]) is None
+
+    _deck(tmp_path / "deck.pptx", {**slides, "259": "FOUR"}, hidden={"257"})
+    os.utime(source, (2000, 2000))
+    assert local_publish.attempt("deck", source, upload=False) == "done"
+    assert world["printed"][-1] == [(4, 4)], "the deck's own position, not the page's"
+    version = local_publish.slide_version(dict(fingerprint(source).slides)["259"])
+    assert local_publish.page_of("deck", "259", version)[1] == 2
+
+
+def test_a_deck_with_hidden_slides_is_not_sent_however_long_it_waits(tmp_path, world):
     world["slides"] = 2
     source = _deck(tmp_path / "deck.pptx", {"256": "one", "257": "two"}, hidden={"257"})
     assert local_publish.attempt("deck", source, upload=True) == "failed"

@@ -90,6 +90,20 @@ def hidden_slides(pptx: Path) -> list[int]:
     return hidden
 
 
+def hidden_slide_ids(pptx: Path) -> set[str]:
+    """PowerPoint's ids of the slides marked "Hide Slide"."""
+    ids = [slide_id for slide_id, _ in fingerprint(pptx).slides]
+    return {ids[position - 1] for position in hidden_slides(pptx)}
+
+
+def printable(deck: DeckFingerprint, hidden: list[int]) -> tuple[DeckFingerprint, list[int]]:
+    """The deck as PowerPoint prints it, hidden slides left out, and the 1-based position
+    in the deck of each printed page."""
+    left_out = set(hidden)
+    positions = [p for p in range(1, len(deck.slides) + 1) if p not in left_out]
+    return deck.model_copy(update={"slides": [deck.slides[p - 1] for p in positions]}), positions
+
+
 def slide_version(digest: str) -> str:
     """A short, fixed-length name for one version of a slide (its digest lists links)."""
     return hashlib.sha1(digest.encode()).hexdigest()[:20]

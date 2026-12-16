@@ -40,7 +40,7 @@ def test_seen_slug_is_a_railway_safe_deck_slug():
 PRESENTATION = '<p:presentation><p:sldIdLst>{ids}</p:sldIdLst><p:sldSz cx="12192000" cy="6858000"/></p:presentation>'
 
 
-def _deck(path: Path, slides: dict[str, str]) -> Path:
+def _deck(path: Path, slides: dict[str, str], hidden=()) -> Path:
     with zipfile.ZipFile(path, "w") as z:
         z.writestr("ppt/presentation.xml", PRESENTATION.format(
             ids="".join(f'<p:sldId id="{sid}" r:id="r{sid}"/>' for sid in slides)))
@@ -48,7 +48,8 @@ def _deck(path: Path, slides: dict[str, str]) -> Path:
             f'<Relationship Id="r{sid}" Type="x/slide" Target="slides/slide{sid}.xml"/>' for sid in slides
         ) + "</Relationships>")
         for sid, text in slides.items():
-            z.writestr(f"ppt/slides/slide{sid}.xml", f"<p:sld>{text}</p:sld>")
+            root = '<p:sld show="0">' if sid in hidden else "<p:sld>"
+            z.writestr(f"ppt/slides/slide{sid}.xml", f"{root}{text}</p:sld>")
     return path
 
 
@@ -96,9 +97,9 @@ class World:
         ))
         (tmp / "session-folder").mkdir()
 
-    def save(self, slides: dict[str, str]) -> Path:
+    def save(self, slides: dict[str, str], hidden=()) -> Path:
         self.slides = slides
-        return _deck(self.tmp / "talk.pptx", slides)
+        return _deck(self.tmp / "talk.pptx", slides, hidden)
 
     def print_deck(self, key: str, source: Path) -> str:
         self.prints.append(key)
@@ -307,3 +308,26 @@ def _uri_link():
             NameObject("/URI"): TextStringObject("https://victorrentea.ro"),
         }),
     })
+
+
+def test_a_hidden_slide_shown_in_the_editor_is_not_added(world):
+    """PowerPoint's print has no page for it, and the participants' deck does not show it."""
+    world.save({"256": "a", "257": "bb"}, hidden={"257"})
+    world.show("257", 2)
+    world.show("256", 1)
+
+    assert [s.slide_id for s in world.service.registry("sess1").slides] == ["256"]
+    assert world.seen() == [100]
+
+
+def test_a_slide_hidden_before_its_page_was_printed_is_left_out(world):
+    world.save({"256": "a", "257": "bb"})
+    world.outcome = "not_now"  # PowerPoint cannot print yet
+    world.show("257", 2)
+    assert [s.slide_id for s in world.service.registry("sess1").slides] == ["257"]
+
+    world.save({"256": "a", "257": "bb"}, hidden={"257"})
+    world.outcome = "done"
+    world.service.resolve("sess1")
+
+    assert world.service.registry("sess1").slides == []
