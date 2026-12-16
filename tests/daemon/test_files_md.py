@@ -785,6 +785,7 @@ def test_resolve_entry_prefers_the_sessions_dominant_branch(monkeypatch):
 def test_resolve_entry_falls_back_when_the_dominant_branch_lacks_the_file(monkeypatch):
     monkeypatch.setattr(files_md, "_check_ref",
                         lambda owner, repo, ref, path: ref == "main")
+    monkeypatch.setattr(files_md, "_find_moved", lambda owner, repo, ref, path: None)
     blob_url, ref, reason = files_md.resolve_entry(
         "owner", "repo", "main", "main", "src/a.py", dominant="mm26")
     assert ref == "branch" and reason is None
@@ -821,6 +822,72 @@ def test_resolve_entry_skips_the_dominant_probe_when_it_is_the_entrys_branch(mon
                                        dominant="mm26")
     assert ref == "branch"
     assert probed == ["mm26"]  # probed once, not twice
+
+
+def _trees(monkeypatch, trees: dict):
+    """Fake GitHub: `trees` maps ref -> list of paths (or a sentinel)."""
+    def fake_tree(owner, repo, ref):
+        t = trees.get(ref)
+        if isinstance(t, list):
+            return github_client.RepoTree(paths=frozenset(t), truncated=False)
+        return t
+    monkeypatch.setattr(github_client, "get_repo_tree", fake_tree)
+
+
+def test_resolve_entry_follows_a_file_moved_into_a_module_on_the_sessions_branch(monkeypatch):
+    """2026-12-16 ep26: opened at src/…, later moved under catalog/ — the link must
+    stay on the session's branch, not fall back to main's stale copy."""
+    _trees(monkeypatch, {
+        "ep26": ["catalog/src/main/java/x/GetProductApi.java", "pom.xml"],
+        "main": ["src/main/java/x/GetProductApi.java"],
+    })
+    blob_url, ref, reason = files_md.resolve_entry(
+        "owner", "repo", "ep26", "main", "src/main/java/x/GetProductApi.java")
+    assert (ref, reason) == ("branch", None)
+    assert blob_url == "https://github.com/owner/repo/blob/ep26/catalog/src/main/java/x/GetProductApi.java"
+
+
+def test_resolve_entry_follows_a_move_on_the_dominant_branch_before_the_entrys_own(monkeypatch):
+    _trees(monkeypatch, {
+        "ep26": ["catalog/src/a/A.java"],
+        "main": ["src/a/A.java"],
+    })
+    blob_url, ref, _ = files_md.resolve_entry(
+        "owner", "repo", "main", "main", "src/a/A.java", dominant="ep26")
+    assert ref == "dominant"
+    assert blob_url == "https://github.com/owner/repo/blob/ep26/catalog/src/a/A.java"
+
+
+def test_resolve_entry_follows_a_class_moved_to_another_package(monkeypatch):
+    _trees(monkeypatch, {
+        "ep26": ["payment/src/x/payment/impl/PaymentGatewayClient.java"],
+        "main": ["src/x/order/impl/PaymentGatewayClient.java"],
+    })
+    blob_url, ref, _ = files_md.resolve_entry(
+        "owner", "repo", "ep26", "main", "src/x/order/impl/PaymentGatewayClient.java")
+    assert ref == "branch"
+    assert blob_url.endswith("/blob/ep26/payment/src/x/payment/impl/PaymentGatewayClient.java")
+
+
+def test_resolve_entry_file_name_on_several_modules_is_no_match(monkeypatch):
+    _trees(monkeypatch, {
+        "ep26": ["catalog/src/x/catalog/InitialData.java", "customer/src/x/customer/InitialData.java"],
+        "main": ["src/x/InitialData.java"],
+    })
+    _, ref, _ = files_md.resolve_entry("owner", "repo", "ep26", "main", "src/x/InitialData.java")
+    assert ref == "default"
+
+
+def test_resolve_entry_ambiguous_move_is_no_match(monkeypatch):
+    """Two modules ending in the same path: no guessing, fall back to main."""
+    _trees(monkeypatch, {
+        "ep26": ["catalog/src/a/A.java", "order/src/a/A.java"],
+        "main": ["src/a/A.java"],
+    })
+    blob_url, ref, _ = files_md.resolve_entry(
+        "owner", "repo", "ep26", "main", "src/a/A.java")
+    assert ref == "default"
+    assert blob_url == "https://github.com/owner/repo/blob/main/src/a/A.java"
 
 
 # ── would_record: the Mac asks before it shows its "file opened" pill ────────

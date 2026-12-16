@@ -391,6 +391,34 @@ def _ref_exists(owner: str, repo: str, ref: str) -> bool | None:
     return None
 
 
+def _find_moved(owner: str, repo: str, ref: str, path: str) -> str | None:
+    """Where `path` went on `ref` after the session moved it under a folder.
+
+    2026-12-16, spring-modulith `ep26`: files opened in the morning at
+    `src/main/java/…` were moved into Maven modules (`catalog/src/main/java/…`)
+    in the afternoon. The exact-path probe then missed them on the session's
+    branch and every link fell back to `main`, where the old path still lived —
+    Victor: *"this should have pointed me to the branch I've worked in today"*.
+
+    The same day a class also changed package (`order/impl/PaymentGatewayClient`
+    → `payment/impl/…`), so a file name found exactly once on the branch counts
+    too. Suffix match first (`<prefix>/<path>`), file name second, and each only
+    when it is the single hit in a complete tree: anything ambiguous or
+    unverifiable is no match, never a guess.
+    """
+    tree = github_client.get_repo_tree(owner, repo, ref)
+    if not isinstance(tree, github_client.RepoTree) or tree.truncated:
+        return None
+    path = path.lstrip("/")
+    for suffix in ("/" + path, "/" + path.rsplit("/", 1)[-1]):
+        matches = [p for p in tree.paths if p.endswith(suffix) or p == suffix[1:]]
+        if len(matches) == 1:
+            return matches[0]
+        if matches:
+            return None  # ambiguous: a looser match would only guess worse
+    return None
+
+
 def resolve_entry(
     owner: str, repo: str, branch: str, default_branch: str, path: str,
     dominant: str | None = None,
@@ -423,12 +451,16 @@ def resolve_entry(
         # resolving — it only forfeits the promotion until the next pass.
         if present is None:
             definitive = False
+        elif moved := _find_moved(owner, repo, dominant, path):
+            return github_client.build_blob_url(owner, repo, dominant, moved), "dominant", None
     if branch:
         present = _check_ref(owner, repo, branch, path)
         if present:
             return github_client.build_blob_url(owner, repo, branch, path), "branch", None
         if present is None:
             definitive = False
+        elif branch != default_branch and (moved := _find_moved(owner, repo, branch, path)):
+            return github_client.build_blob_url(owner, repo, branch, moved), "branch", None
     if branch != default_branch:
         present = _check_ref(owner, repo, default_branch, path)
         if present:
