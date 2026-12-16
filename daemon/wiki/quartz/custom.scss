@@ -668,6 +668,30 @@ body {
   }
 }
 
+// Between the starrers and Done, the trainer's only (note-pane.ts quietBadge): seconds
+// left since the last new starrer, counting down from 20; quiet grey once at 0.
+.graph-quiet {
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  font-family: var(--bodyFont);
+  font-size: 0.8rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--wiki-takeaway-text);
+  background: var(--light);
+  border: 1px solid var(--lightgray);
+  user-select: none;
+
+  &.over {
+    color: var(--wiki-quiet);
+  }
+
+  &[hidden] {
+    display: none;
+  }
+}
+
 // A participant's Done, bottom-right while the stars are private (note-pane.ts); the
 // "Please star your favorites" pill moves up over it.
 .graph-done-button {
@@ -885,6 +909,10 @@ body {
       color: var(--wiki-takeaway-text);
     }
 
+    > .graph-quiet:not(.over) {
+      color: var(--wiki-takeaway-text);
+    }
+
     > .graph-done.some {
       color: #16a34a;
       background: none;
@@ -973,6 +1001,7 @@ body.peek-dragging {
   .graph-menu > .graph-download,
   .graph-menu > .graph-sources,
   .graph-menu > .graph-starrers,
+  .graph-menu > .graph-quiet,
   .graph-menu > .graph-done,
   .graph-menu > .graph-day,
   .graph-session-title {

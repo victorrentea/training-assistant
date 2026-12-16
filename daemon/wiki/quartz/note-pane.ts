@@ -1553,11 +1553,40 @@ function showStarrers() {
   const before = starrersShown
   starrersShown = starrers
   if (before === null || starrers <= before || !starrersPill.isConnected) return
+  restartQuietTimer()
   throwConfetti(starrersPill)
   starrersPill.animate(
     [{ transform: "scale(1)" }, { transform: "scale(1.35)", offset: 0.3 }, { transform: "scale(1)" }],
     { duration: 700, easing: "cubic-bezier(0.3, 1.6, 0.5, 1)" },
   )
+}
+
+// Between the starrers and Done, the trainer's only: "⏱ 20s", back to 20 each time one more
+// participant starts starring, counting down to 0 and staying there - the room has gone
+// quiet, time to move on (Victor, 2026-12-16). Shown from the first new starrer on.
+const QUIET_SECONDS = 20
+const quietPill = Object.assign(document.createElement("div"), { className: "graph-quiet", hidden: true })
+let quietUntil = 0 // when it reaches 0, in Date.now() ms
+let quietTicker: number | undefined
+
+export function quietBadge(): HTMLElement {
+  return quietPill
+}
+
+function restartQuietTimer() {
+  if (starMode() !== "trainer") return
+  quietUntil = Date.now() + QUIET_SECONDS * 1000
+  window.clearInterval(quietTicker)
+  quietTicker = window.setInterval(showQuiet, 250)
+  showQuiet()
+}
+
+function showQuiet() {
+  const left = Math.max(0, Math.ceil((quietUntil - Date.now()) / 1000))
+  quietPill.hidden = false
+  quietPill.textContent = `⏱\uFE0E ${left}s`
+  quietPill.classList.toggle("over", left === 0)
+  if (left === 0) window.clearInterval(quietTicker)
 }
 
 function celebrate(hint: HTMLElement) {

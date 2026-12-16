@@ -188,6 +188,7 @@ export class TakeawayMark {
   private readonly mode: StarMode
   private readonly readOnly: boolean // the copy taken home: stars shown, never clicked
   private readonly colors: TakeawayColors
+  private readonly onToggle: (starred: boolean) => void
   private readonly size: number
   private readonly r: number
 
@@ -227,22 +228,34 @@ export class TakeawayMark {
       },
       resolution: window.devicePixelRatio * 4,
     })
+    this.onToggle = onToggle
     this.star.on("pointertap", (e) => {
       e.stopPropagation()
-      onToggle(this.mode === "voter" ? !this.shine.mine : !this.shine.takeaway)
+      this.toggle()
     })
     // Under the pointer an empty star fills, gold: a preview of the click, which then
     // keeps it filled (Victor, 2026-10-23).
-    this.star.on("pointerover", () => {
-      this.hovered = true
-      this.set(this.shine)
-    })
+    this.star.on("pointerover", () => this.hover(true))
     namedAfterAWhile(this.star, "Favorite")
-    this.star.on("pointerout", () => {
-      this.hovered = false
-      this.set(this.shine)
-    })
+    this.star.on("pointerout", () => this.hover(false))
     this.set(this.shine)
+  }
+
+
+  // Whether a click stars it here: not for a mere viewer, nor in the copy taken home.
+  get clickable(): boolean {
+    return this.mode !== "viewer" && !this.readOnly
+  }
+
+  // The pointer on the star, or on the note's name, which is the star's label too
+  // (patch-graph.py; Victor, 2026-12-16): the empty star fills as a preview.
+  hover(on: boolean) {
+    this.hovered = on
+    this.set(this.shine)
+  }
+
+  toggle() {
+    if (this.clickable) this.onToggle(this.mode === "voter" ? !this.shine.mine : !this.shine.takeaway)
   }
 
   set(shine: DotShine) {
@@ -266,7 +279,7 @@ export class TakeawayMark {
     const total = count + (takeaway ? 1 : 0)
     // Filled when it's the reader's own: the trainer's takeaway, the participant's star.
     const own = this.mode === "trainer" ? takeaway : this.mode === "voter" ? mine : total > 0
-    const clickable = this.mode !== "viewer" && !this.readOnly
+    const clickable = this.clickable
     const visible = clickable || total > 0
     const lit = own || (this.hovered && clickable)
     this.star.text = lit ? FILLED : HOLLOW

@@ -265,6 +265,31 @@ PATCHES = [
     starsContainer.addChild(takeaway.star)
     // An empty star fills under the pointer (graph-takeaway.ts): a frame for it.
     takeaway.star.on("pointerover", () => wake()).on("pointerout", () => wake())
+    // The note's name is the star's label (Victor, 2026-12-16: a star is hard to hit):
+    // under the pointer the name turns gold and the star fills, a click stars it. The
+    // dot still opens the note. Not while the name has faded out with the zoom.
+    if (takeaway.clickable) {
+      label.eventMode = "static"
+      label.cursor = "pointer"
+      const shown = () => label.alpha > 0.2
+      label
+        .on("pointerover", () => {
+          if (!shown()) return
+          labelHovered = nodeId
+          takeaway.hover(true)
+          wake()
+        })
+        .on("pointerout", () => {
+          if (labelHovered === nodeId) labelHovered = null
+          takeaway.hover(false)
+          wake()
+        })
+        .on("pointertap", (e) => {
+          if (!shown()) return
+          e.stopPropagation()
+          takeaway.toggle()
+        })
+    }
 """),
     ("""        n.label.position.set(x + width / 2, y + height / 2 + n.radius + 2)
       }
@@ -282,11 +307,12 @@ PATCHES = [
       // The star right after the note's name, on its line (graph-takeaway.ts).
       // The star after the name, like one more letter of it: a letter's gap after its
       // last one (the label's width takes in its outline, half of it each side), on its
-      // baseline, no taller than a capital (Victor, 2026-10-23).
+      // baseline, half again as big as a capital (Victor, 2026-10-23; 1.5x 2026-12-16:
+      // a capital's size was barely noticeable).
       const em = (n.label.style.fontSize as number) * n.label.scale.x
       const textEnd = n.label.width / 2 - (SHINING_LABEL_STROKE.width / 2) * n.label.scale.x
       const baseline = n.radius + 2 + baselineOf(n.label.style, SHINING_LABEL_STROKE.width) * n.label.scale.y
-      n.takeaway?.place(x + width / 2, y + height / 2, textEnd + 0.06 * em, baseline, 0.68 * em)
+      n.takeaway?.place(x + width / 2, y + height / 2, textEnd + 0.06 * em, baseline, 1.02 * em)
       moving = Math.max(moving, (n.takeaway?.turn(time) ?? 0) * currentTransform.k)
       n.takeaway?.fade(dotSeen(n.simulationData.id))
       restyleLabel(n)
@@ -461,7 +487,7 @@ PATCHES = [
      'import "./tooltip.js"\n'
      'import { BadgeColors, EditPencil, NoteBadge, loadBadges, loadWikiMeta, makeBadge } from "./graph-badges"\n'
      'import { COMET_MS, DotShine, FLASH_MS, TakeawayColors, TakeawayMark, CHEVRON_HIT_RADIUS, baselineOf, drawAim, drawChevrons, drawComet, drawFlash, framingPan, hoverGlow, nextStarCue } from "./graph-takeaway"\n'
-     'import { PaneGraph, connectGraph, dayFilter, disconnectGraph, dotSeen, goToSource, dotShine, graphDrew, graphFrozen, greyPastDays, isEdited, isFollowed, isSeen, noteDays, onHostMachine, doneBadge, resetSeen, roundBadge, saveView, savedView, setFollowed, setGraphFrozen, setShowHome, shineOf, showHome, showNoGraphNotice, starMode, starrersBadge, starsReadOnly, starsSettled, starsWon, toggleNote, toggleStar, toggleTakeaway, warmNote } from "./note-pane"\n'
+     'import { PaneGraph, connectGraph, dayFilter, disconnectGraph, dotSeen, goToSource, dotShine, graphDrew, graphFrozen, greyPastDays, isEdited, isFollowed, isSeen, noteDays, onHostMachine, doneBadge, quietBadge, resetSeen, roundBadge, saveView, savedView, setFollowed, setGraphFrozen, setShowHome, shineOf, showHome, showNoGraphNotice, starMode, starrersBadge, starsReadOnly, starsSettled, starsWon, toggleNote, toggleStar, toggleTakeaway, warmNote } from "./note-pane"\n'
      '// The outline of a shining note\'s yellow label, over its burst, in --wiki-outline: black\n'
      '// on dark, the page colour on light. Every other\n'
      '// label has the same outline, invisible: an outline widens the text, and a label\n'
@@ -471,7 +497,10 @@ PATCHES = [
      '// A shining note\'s label is gold until its note is read here, then the grey of a read\n'
      '// dot, outlined still over its faded burst (Victor, 2026-12-04).\n'
      'type LabelLook = "plain" | "gold" | "read"\n'
-     'const labelLook = (id: SimpleSlug): LabelLook => (shineOf(id) > 0 ? (dotSeen(id) ? "read" : "gold") : "plain")\n'
+     '// The name under the pointer is gold too: it is the star\'s label (Victor, 2026-12-16).\n'
+     'let labelHovered: string | null = null\n'
+     'const labelLook = (id: SimpleSlug): LabelLook =>\n'
+     '  id === labelHovered ? "gold" : shineOf(id) > 0 ? (dotSeen(id) ? "read" : "gold") : "plain"\n'
      'const LABEL_FILL = { plain: "--dark", gold: "--wiki-takeaway-text", read: "--wiki-seen" } as const\n'
      'const labelStyle = (look: LabelLook, css: { [name: string]: string }) => ({\n'
      '  fill: css[LABEL_FILL[look]],\n'
@@ -830,6 +859,9 @@ PATCHES = [
     // time one more does, to draw in the rest of the room (note-pane.ts; Victor, 2026-11-09).
     const starrers = starrersBadge()
     menu.append(starrers)
+    // The trainer's only, after it: 20 s counting down, back to 20 with each new starrer
+    // (note-pane.ts quietBadge; Victor, 2026-12-16).
+    menu.append(quietBadge())
     // The trainer's only, after it: how many clicked Done (🏁) looking through the wiki -
     // a count of users, so it sits next to the starrers (note-pane.ts doneBadge).
     const done = doneBadge()
