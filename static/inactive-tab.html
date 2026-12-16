@@ -22,6 +22,7 @@
   /* static/theme.js sets html.light / html.dark, as on every Interact page. */
   html.light body { background: #f7f9fb; color: #161d1f; }
   html.light button:focus-visible { outline-color: #161d1f; }
+  .why { margin: 1.6rem 0 0; font-size: .75rem; opacity: .55; }
 </style>
 </head>
 <body>
@@ -29,6 +30,7 @@
   <div class="icon">🗂️</div>
   <h1>Interact is open in another tab</h1>
   <button id="use-here" type="button" autofocus>Use here</button>
+  <p class="why">Only one Interact tab stays live at a time, to save your device's memory and CPU.</p>
 </div>
 <script src="/static/tab-lease.js"></script>
 <script>
