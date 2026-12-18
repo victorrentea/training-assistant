@@ -33,7 +33,7 @@ export type BadgeColors = {
 const loaded = new Map<string, Promise<Map<SimpleSlug, Badges>>>()
 
 // When the site was built and whether a note cites the Zoom chat (builder.py
-// write_wiki_meta), for the "GPT-generated from sources" badge. A site built before it,
+// write_wiki_meta), for the "LLM-generated from:" Sources badge. A site built before it,
 // or one opened from disk: {}.
 export type WikiMeta = { built_at?: string; zoom_chat?: boolean }
 

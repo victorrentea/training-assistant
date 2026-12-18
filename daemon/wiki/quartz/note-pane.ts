@@ -187,7 +187,7 @@ export function setShowHome(show: boolean) {
   } catch {}
 }
 
-// Whether the graph's dots stand still (patch-graph.py's "Dynamic Graph" pill, unticked), remembered
+// Whether the graph's dots stand still (patch-graph.py's "Movable nodes" pill, unticked), remembered
 // on this browser. On by default (Victor, 2026-11-13): a live graph draws 60 frames a
 // second for as long as the wiki is open, even with nothing moving, and every frame
 // costs the laptop's GPU and its window compositor - on the trainer's Mac, sharing his

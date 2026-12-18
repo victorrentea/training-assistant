@@ -504,9 +504,11 @@ body {
 }
 
 // After Reset seen (patch-graph.py places it): the dots stand still and can't be dragged
-// (note-pane.ts graphFrozen) unless "Dynamic Graph" is ticked; ticked, it stays as quiet as the pills
+// (note-pane.ts graphFrozen) unless "Movable nodes" is ticked; ticked, it stays as quiet as the pills
 // around it: only its box says it is on.
 .graph-freeze {
+  white-space: nowrap !important; // one line in the panel too, whose rows wrap
+
   input:checked {
     border-color: var(--wiki-quiet);
     background-color: var(--wiki-quiet);
@@ -872,7 +874,7 @@ body {
 }
 
 // The trainer's "White previous days" (note-pane.ts dayFilter), for a wiki of two days or
-// more: earlier days' stars grey, not gold. Quiet when ticked, like Dynamic Graph.
+// more: earlier days' stars grey, not gold. Quiet when ticked, like Movable nodes.
 .graph-day input:checked {
   border-color: var(--wiki-quiet);
   background-color: var(--wiki-quiet);
@@ -886,7 +888,7 @@ body {
 @media (min-width: 900px) {
   nav.graph-menu {
     left: 0;
-    width: 10.5rem;
+    width: 11.25rem; // "Movable nodes (CPU++)" on one line (Victor, 2026-12-18; 10.5rem until then)
     gap: 0;
     padding: 0.35rem 0;
     background: color-mix(in srgb, var(--light) 90%, transparent);

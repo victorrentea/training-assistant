@@ -804,14 +804,14 @@ let globalRendering: Promise<void> = Promise.resolve() // the render in flight, 
     // Last in the menu, folded until clicked: "Sources" ("How is this generated? · 18:26",
     // then "Generated at 18:26", until 2026-12-11), unfolding into what the wiki was
     // written from, and under it when the site was built, "Generated on 11 Dec, 18:26" (top-right, unfolding on hover, until 2026-12-09; a line along the
-    // bottom until 2026-10-21). The list says who wrote the sentences: GPT, since
-    // training-summarizer has Sol write them. Most telling first: what was said, the
+    // bottom until 2026-10-21). The list says the sentences were written by an LLM, not
+    // which one ("GPT-generated from:" until 2026-12-18). Most telling first: what was said, the
     // notes, the slides; the Zoom chat only on a day a note cites it. A source the
     // participant page shows is a link to it there (note-pane.ts goToSource).
     const sources = document.createElement("details")
     sources.className = "graph-sources"
     const sourcesTitle = Object.assign(document.createElement("summary"), { textContent: "Sources" })
-    const sourcesLead = Object.assign(document.createElement("div"), { className: "graph-sources-lead", textContent: "GPT-generated from:" })
+    const sourcesLead = Object.assign(document.createElement("div"), { className: "graph-sources-lead", textContent: "LLM-generated from:" })
     const sourcesList = document.createElement("ul")
     const sourcesBuilt = Object.assign(document.createElement("div"), { className: "graph-sources-built" })
     sources.append(sourcesTitle, sourcesLead, sourcesList, sourcesBuilt)
@@ -857,11 +857,12 @@ let globalRendering: Promise<void> = Promise.resolve() // the render in flight, 
       className: "graph-session-title",
       textContent: [sessionTitle, "Victor Rentea"].filter(Boolean).join(" · "),
     })
-    // Last of the pills that are always there: Dynamic Graph (the negation of
+    // Last of the pills that are always there: Movable nodes (the negation of
     // note-pane.ts graphFrozen), unticked unless the reader ticked it. The dots stay where
     // they are either way; ticked, they can be dragged and the graph is drawn every frame
-    // again (Victor, 2026-12-11: was "Freeze graph (CPU--)", ticked by default).
-    const freeze = checkboxPill("graph-reset graph-freeze", "Dynamic Graph (CPU++)", !graphFrozen(), (dynamic) => {
+    // again (Victor, 2026-12-11: was "Freeze graph (CPU--)", ticked by default; "Dynamic
+    // Graph (CPU++)" until 2026-12-18).
+    const freeze = checkboxPill("graph-reset graph-freeze", "Movable nodes (CPU++)", !graphFrozen(), (dynamic) => {
       const on = !dynamic
       setGraphFrozen(on)
       reset.hidden = on
@@ -875,7 +876,7 @@ let globalRendering: Promise<void> = Promise.resolve() // the render in flight, 
     // 2026-12-09 - a row of pills along the bottom until then, which a narrow window cut
     // off; one panel, not a column of pills, since 2026-12-11). The same in the
     // participant page's Wiki tab as on its own (listed under that page's Wiki row
-    // 2026-12-09..11). Reset layout comes after Dynamic Graph, the tick that decides
+    // 2026-12-09..11). Reset layout comes after Movable nodes, the tick that decides
     // whether it shows. Tooltips only where the label can't say it (Victor, 2026-12-11).
     const menu = document.createElement("nav")
     menu.className = "graph-menu"
@@ -945,7 +946,7 @@ let globalRendering: Promise<void> = Promise.resolve() // the render in flight, 
   }
   let laidOut = redrawn !== null
   simulation.on("end.laidOut", () => (laidOut = true))
-  // Frozen (the "Dynamic Graph" pill unticked, the default; note-pane.ts graphFrozen): the dots
+  // Frozen (the "Movable nodes" pill unticked, the default; note-pane.ts graphFrozen): the dots
   // stand still - no simulation, no dragging - and nothing else changes in what the
   // graph shows (Victor, 2026-11-13). A live graph draws a frame after every frame for
   // as long as the wiki is open, its simulation long at rest. Frozen, the layout is

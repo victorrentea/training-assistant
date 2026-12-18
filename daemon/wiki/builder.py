@@ -173,7 +173,7 @@ META_FILE = "wiki-meta.json"
 
 
 def write_wiki_meta(wiki_dir: Path, out_dir: Path) -> None:
-    """Write {built_at, zoom_chat} for the graph's "GPT-generated from sources" badge.
+    """Write {built_at, zoom_chat} for the graph's "LLM-generated from:" Sources badge.
 
     built_at (UTC, ISO) is shown on the badge, so the room sees how fresh the wiki is.
     zoom_chat says whether any note cites the Zoom chat - the summarizer tags those
