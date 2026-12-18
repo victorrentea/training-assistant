@@ -55,7 +55,8 @@ def test_a_star_is_counted_for_everyone_and_broadcast_without_who(session):
                            "mine": ["Self-review"], "done": False}
     msg = broadcast.call_args_list[0].args[0]
     assert isinstance(msg, WikiStarsMsg)
-    assert msg.model_dump() == {"type": "wiki_stars", "counts": {"Self-review": 1}, "starrers": 1, "revealed": True}
+    assert msg.model_dump() == {
+        "type": "wiki_stars", "counts": {"Self-review": 1}, "starrers": 1, "revealed": True, "anyone_done": False}
     assert ALICE not in json.dumps(msg.model_dump())
 
 
@@ -246,7 +247,7 @@ def test_revealing_shows_everyones_stars_to_everyone(hidden):
         body = _trainer_client().post("/wiki/reveal", json={"revealed": True}).json()
     assert body == {"counts": {"Self-review": 2}, "starrers": 2, "revealed": True, "done_count": 1}
     assert broadcast.call_args.args[0].model_dump() == {
-        "type": "wiki_stars", "counts": {"Self-review": 2}, "starrers": 2, "revealed": True}
+        "type": "wiki_stars", "counts": {"Self-review": 2}, "starrers": 2, "revealed": True, "anyone_done": True}
     assert _client().get("/api/participant/wiki/stars", headers={"X-Participant-ID": ALICE}).json()["counts"] == {
         "Self-review": 2}
 
@@ -258,6 +259,31 @@ def test_hiding_them_again_starts_a_new_round(hidden):
         body = _trainer_client().post("/wiki/reveal", json={"revealed": False}).json()
     assert body["revealed"] is False
     assert body["done_count"] == 0
+
+
+def test_the_trainers_clear_makes_nobody_done_and_keeps_the_stars(hidden):
+    from daemon.misc import router as misc_router
+
+    _star(ALICE, "Self-review")
+    _done(ALICE)
+    _done(BOB)
+    with patch.object(misc_router, "broadcast") as broadcast:
+        body = _trainer_client().post("/wiki/done/clear").json()
+    assert body == {"counts": {"Self-review": 1}, "starrers": 1, "revealed": False, "done_count": 0}
+    # Every participant's Done button hears that nobody is done any more.
+    assert broadcast.call_args.args[0].model_dump()["anyone_done"] is False
+    assert stars.is_done(ALICE) is False
+    assert stars.stars_of(ALICE) == ["Self-review"]
+    stars.forget_cache()
+    assert stars.done_count() == 0  # saved
+
+
+def test_the_broadcast_says_whether_anyone_is_done(hidden):
+    from daemon.participant.router import wiki_stars_broadcast
+
+    assert wiki_stars_broadcast().anyone_done is False
+    _done(ALICE)
+    assert wiki_stars_broadcast().anyone_done is True
 
 
 def test_reveal_and_done_survive_a_restart(hidden):

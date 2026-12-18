@@ -275,6 +275,21 @@ def set_done(pid: str, done: bool) -> bool | None:
         return done
 
 
+def clear_done() -> int | None:
+    """The trainer's Clear by "🏁 N done": nobody is done any more, the stars stay as they
+    are (Victor, 2026-12-18). How many were done, None without a session."""
+    folder = get_active_session_folder()
+    if folder is None:
+        return None
+    with _lock:
+        board = _cached(folder)
+        cleared = len(board.done)
+        if cleared:
+            board.done.clear()
+            _save(folder, board, stars_changed=False)
+        return cleared
+
+
 def done_count() -> int:
     """How many participants clicked Done this round (the trainer's 🏁)."""
     folder = get_active_session_folder()

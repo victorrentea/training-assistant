@@ -591,6 +591,23 @@ async def wiki_reveal_local(body: WikiReveal):
     return _trainer_stars()
 
 
+# The trainer's Clear by "🏁 N done" (Victor, 2026-12-18): nobody is done any more, the
+# stars stay as they are and stay hidden or shown. The broadcast says nobody is done, so
+# every participant's Done button goes back to "Done".
+@local_router.post("/wiki/done/clear", response_model=WikiTrainerStars)
+async def wiki_done_clear_local():
+    from daemon import log
+    from daemon.participant.router import wiki_stars_broadcast
+    from daemon.wiki import stars as wiki_stars
+
+    cleared = await asyncio.to_thread(wiki_stars.clear_done)
+    if cleared is None:
+        return JSONResponse(status_code=404, content={"detail": "no active session"})
+    log.info("wiki", f"🏁 done cleared ({cleared} were done)")
+    broadcast(wiki_stars_broadcast())
+    return _trainer_stars()
+
+
 class TalkNotesReportResponse(BaseModel):
     tracked: bool  # the file is the active session's notes (anything else is ignored)
     need_text: bool  # the daemon has no text yet: send the whole file next time

@@ -655,12 +655,38 @@ body {
   background: var(--light);
   border: 1px solid var(--lightgray);
   user-select: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
 
   // Green like the participants' Done button, from the first one done.
   &.some {
     color: #fff;
     background: #16a34a;
     border-color: #15803d;
+  }
+
+  // The trainer's Clear, at its right end (note-pane.ts clearDone).
+  .graph-done-clear {
+    padding: 0 0.5rem;
+    border-radius: 999px;
+    font: inherit;
+    font-size: 0.72rem;
+    color: inherit;
+    background: transparent;
+    border: 1px solid currentColor;
+    cursor: pointer;
+    opacity: 0.85;
+
+    &:hover {
+      opacity: 1;
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    &[hidden] {
+      display: none;
+    }
   }
 
   &[hidden] {

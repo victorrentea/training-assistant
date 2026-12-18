@@ -619,6 +619,9 @@ class WikiStars(WikiStarCounts):
 
 class WikiStarsMsg(WikiStarCounts):
     type: Literal["wiki_stars"] = "wiki_stars"
+    # Whether anyone clicked Done this round. False: nobody is, so every participant's
+    # Done button goes back to "Done" - after the trainer's Clear, or a new round.
+    anyone_done: bool = False
 
 
 class WikiTrainerStars(WikiStarCounts):

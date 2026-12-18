@@ -919,7 +919,7 @@ components:
             description: The host's "grey earlier" tick — while two days or more show, the notes taught only on an earlier day shine grey instead of gold; false shines every star gold
 
     wiki_stars:
-      summary: A participant starred or un-starred a wiki note as interesting, or the trainer revealed or hid everyone's stars — once revealed every graph shows how many starred each note, and the starred ones shine; while hidden each participant sees only their own stars, so the counts are left out (throttled to one per second)
+      summary: A participant starred or un-starred a wiki note as interesting, the trainer revealed or hid everyone's stars, or cleared who is done — once revealed every graph shows how many starred each note, and the starred ones shine; while hidden each participant sees only their own stars, so the counts are left out (throttled to one per second)
       x-feature: notes_summary
       payload:
         type: object
@@ -939,6 +939,9 @@ components:
           revealed:
             type: boolean
             description: Whether everyone sees everyone's stars; false while the trainer keeps them private (each participant sees only their own)
+          anyone_done:
+            type: boolean
+            description: Whether anyone clicked Done looking through the wiki this round; false (after the trainer's Clear, or a new round) means nobody is, so every participant's Done button goes back to "Done"
 
     feedback_form_updated:
       summary: End-of-session participant feedback form link published or retracted

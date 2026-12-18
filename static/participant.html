@@ -7767,7 +7767,8 @@ function _handleWsMessage(msg) {
     case 'wiki_note': _onIncomingHostWikiNote(msg.slug); break;
     case 'wiki_takeaways': _onIncomingWikiTakeaways(msg.slugs); break;
     case 'wiki_day': _onIncomingWikiDay(msg.days, msg.grey_past); break;
-    case 'wiki_stars': _onIncomingWikiStars(msg.counts, undefined, msg.starrers, msg.revealed); break;
+    // Nobody done (the trainer's Clear, a new round): this participant isn't either.
+    case 'wiki_stars': _onIncomingWikiStars(msg.counts, undefined, msg.starrers, msg.revealed, msg.anyone_done === false ? false : undefined); break;
     case 'agenda_updated': {
       document.querySelector('[data-nav="agenda"]').style.display = msg.has_agenda ? '' : 'none';
       if (msg.has_agenda) {

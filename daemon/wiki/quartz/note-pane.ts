@@ -1403,9 +1403,18 @@ export function doneBadge(): HTMLElement {
 // the first one done, with a pop each time one more is (Victor, 2026-11-18).
 let doneShown: number | null = null // null until shown: no pop for those already done
 
+// Its Clear, from the first one done: nobody is done any more, the stars stay (Victor,
+// 2026-12-18) - to ask the room again without hiding the stars to start a new round.
+const doneText = document.createElement("span")
+const clearDone = Object.assign(document.createElement("button"), { className: "graph-done-clear", textContent: "Clear" })
+clearDone.dataset.tip = "Nobody is done any more: each participant's Done button comes back. The stars stay"
+clearDone.addEventListener("click", clearDoneCount)
+donePill.append(doneText, clearDone)
+
 function showDone() {
   donePill.hidden = starMode() !== "trainer" || (doneCount === 0 && starrers === 0)
-  donePill.textContent = `🏁 ${doneCount} done`
+  doneText.textContent = `🏁 ${doneCount} done`
+  clearDone.hidden = doneCount === 0
   donePill.classList.toggle("some", doneCount > 0)
   if (donePill.hidden || !donePill.isConnected) return
   const before = doneShown
@@ -1463,6 +1472,24 @@ function toggleRevealed(on: boolean) {
     .catch(() => {
       revealed = before // not saved: the pill goes back
       showRound()
+    })
+}
+
+function clearDoneCount() {
+  if (!onHostMachine()) return
+  const before = doneCount
+  roundChangedAt = Date.now()
+  doneCount = 0
+  showDone()
+  fetch(`${HOST_DAEMON}/wiki/done/clear`, { method: "POST" })
+    .then((res) => (res.ok ? (res.json() as Promise<StarsAnswer>) : Promise.reject(new Error(`${res.status}`))))
+    .then((json) => {
+      if (typeof json?.done_count === "number") doneCount = json.done_count
+      showDone()
+    })
+    .catch(() => {
+      doneCount = before // not saved: the count comes back
+      showDone()
     })
 }
 

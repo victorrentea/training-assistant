@@ -905,7 +905,8 @@ async def get_wiki_day():
 def wiki_stars_broadcast() -> WikiStarsMsg:
     revealed = wiki_stars.revealed()
     counts = wiki_stars.star_counts() if revealed else {}
-    return WikiStarsMsg(counts=counts, starrers=wiki_stars.starrer_count(), revealed=revealed)
+    return WikiStarsMsg(counts=counts, starrers=wiki_stars.starrer_count(), revealed=revealed,
+                        anyone_done=wiki_stars.done_count() > 0)
 
 
 def _wiki_stars_for(pid: str | None) -> WikiStars:
