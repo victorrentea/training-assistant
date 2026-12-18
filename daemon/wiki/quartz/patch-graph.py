@@ -684,6 +684,39 @@ PATCHES = [
 """,
      """  await renderLocalGraph().catch(() => {}) // no WebGL: the full graph says so below
 """),
+    # One full graph at a time (Victor, 2026-12-18: a star clicked on the graph stayed
+    # hollow until a reload, and the next click starred it again). A render registers its
+    # cleanup only once drawn, after awaiting Pixi; a re-render asked for meanwhile (a
+    # resize, the theme, the trainer's day tick, Reset) cleaned up everything but it, so
+    # both finished: two canvases, and the stars' changes went to whichever connected
+    # last (note-pane.ts connectGraph), not always the one on screen. Now each render
+    # waits for the one in flight, cleans it up, and only the latest asked draws.
+    ("""let globalGraphCleanups: (() => void)[] = []
+""",
+     """let globalGraphCleanups: (() => void)[] = []
+let globalRenderAsked = 0 // renderGlobalGraph calls so far: only the latest draws
+let globalRendering: Promise<void> = Promise.resolve() // the render in flight, if any
+"""),
+    ("""  async function renderGlobalGraph() {
+    const slug = getFullSlug(window)
+""",
+     """  async function renderGlobalGraph() {
+    const asked = ++globalRenderAsked
+    await globalRendering
+    if (asked !== globalRenderAsked) return // a later call draws instead
+    cleanupGlobalGraphs() // the one that was in flight when this was asked for, too
+    let drawn = () => {}
+    globalRendering = new Promise<void>((resolve) => (drawn = resolve))
+    try {
+      await drawGlobalGraph()
+    } finally {
+      drawn()
+    }
+  }
+
+  async function drawGlobalGraph() {
+    const slug = getFullSlug(window)
+"""),
     ("""        globalGraphCleanups.push(await renderGraph(graphContainer, slug))
 """,
      """        try {
